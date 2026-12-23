@@ -22,15 +22,11 @@
   .nav-buttons button.active { background: #e94560; }
   .nav-buttons button:hover { opacity: .85; }
 
-  /* Nome do usuário logado */
   .usuario-info {
     background: #2e2e4d; color: #fff; padding: 8px 14px; border-radius: 8px;
     font-size: 13px; display: flex; align-items: center; gap: 6px;
   }
 
-  /* ============================================================
-     MENSAGEM DE BOAS-VINDAS ANIMADA
-     ============================================================ */
   .boas-vindas {
     background: linear-gradient(120deg, #e94560, #0f3460, #0f9d58, #e94560);
     background-size: 300% 300%;
@@ -62,7 +58,6 @@
     50%     { transform: translateY(-4px); }
   }
 
-  /* Contador de visitantes */
   .visitantes {
     background: #2e2e4d; color: #fff; padding: 8px 14px; border-radius: 8px;
     font-size: 13px; display: flex; align-items: center; gap: 6px;
@@ -75,9 +70,6 @@
 
   .container { max-width: 1100px; margin: 24px auto; padding: 0 16px; }
 
-  /* ============================================================
-     BUSCA E FILTRO POR PREÇO
-     ============================================================ */
   .barra-busca {
     background: #fff; border-radius: 12px; padding: 14px;
     box-shadow: 0 2px 8px rgba(0,0,0,.08); margin-bottom: 20px;
@@ -89,7 +81,6 @@
   }
   .barra-busca input:focus { outline: none; border-color: #e94560; }
 
-  /* Formulário */
   .form-anuncio, .form-login {
     background: #fff; border-radius: 12px; padding: 20px;
     box-shadow: 0 2px 8px rgba(0,0,0,.08); margin-bottom: 24px;
@@ -113,7 +104,6 @@
     background: none; border: none; padding: 0;
   }
 
-  /* Imagens adicionais no formulário */
   .imagens-extras { margin-bottom: 12px; }
   .imagens-extras .linha-img {
     display: flex; gap: 8px; margin-bottom: 8px;
@@ -127,7 +117,6 @@
     border-radius: 8px; cursor: pointer; font-size: 13px; margin-bottom: 12px;
   }
 
-  /* Grid */
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
   .card {
     background: #fff; border-radius: 12px; overflow: hidden;
@@ -175,7 +164,6 @@
 
   .empty-msg { text-align: center; color: #777; padding: 40px 0; font-size: 15px; }
 
-  /* Modais */
   .modal-overlay {
     position: fixed; inset: 0; background: rgba(0,0,0,.5);
     display: none; align-items: center; justify-content: center; z-index: 100;
@@ -202,9 +190,14 @@
 
   .modal-confirm p { font-size: 14px; color: #444; margin-bottom: 16px; }
 
-  /* ============================================================
-     PORTAL DE LOGIN
-     ============================================================ */
+  .modal-redirect p { font-size: 14px; color: #444; margin-bottom: 10px; line-height: 1.5; }
+  .modal-redirect .url-destino {
+    background: #f4f5f7; border: 1px solid #ddd; border-radius: 8px;
+    padding: 8px 10px; font-size: 12px; color: #0f3460;
+    word-break: break-all; margin-bottom: 14px;
+  }
+  .btn-redirect-ok { background: #0f9d58; color: #fff; }
+
   .portal-login {
     position: fixed; inset: 0; z-index: 9999;
     background: rgba(26,26,46,.85);
@@ -236,7 +229,6 @@
   }
   .portal-box input:focus { border-color: #e94560; }
 
-  /* Gênero (só ícone) e idade */
   .portal-genero {
     display: flex; gap: 8px; margin-bottom: 12px;
     justify-content: center;
@@ -314,13 +306,9 @@
     cursor: pointer; display: block; margin: 10px auto 0; text-decoration: underline;
   }
 
-  /* Classe utilitária para esconder elementos de quem não está logado */
   .somente-logado { display: none !important; }
   .somente-logado.visivel { display: inline-block !important; }
 
-  /* ============================================================
-     TOASTS (notificações)
-     ============================================================ */
   .toast-container {
     position: fixed; top: 20px; right: 20px; z-index: 10000;
     display: flex; flex-direction: column; gap: 8px;
@@ -341,9 +329,6 @@
     to { opacity: 0; transform: translateX(30px); }
   }
 
-  /* ============================================================
-     RESPONSIVIDADE
-     ============================================================ */
   @media (max-width: 640px) {
     header { padding: 12px 16px; }
     header h1 { font-size: 18px; }
@@ -362,12 +347,8 @@
 </head>
 <body>
 
-<!-- TOASTS -->
 <div class="toast-container" id="toastContainer"></div>
 
-<!-- ============================================================
-     PORTAL DE LOGIN
-     ============================================================ -->
 <div class="portal-login" id="portalLogin">
   <div class="portal-box">
     <h2 id="portalTitulo">Entrar</h2>
@@ -376,14 +357,12 @@
     <input type="email" id="portalEmail" placeholder="E-mail">
     <input type="password" id="portalSenha" placeholder="Senha">
 
-    <!-- Gênero (só ícone) -->
     <div class="portal-genero" id="portalGenero">
       <button type="button" data-genero="masculino" title="Masculino">♂</button>
       <button type="button" data-genero="feminino" title="Feminino">♀</button>
       <button type="button" data-genero="outro" title="Outro">⚧</button>
     </div>
 
-    <!-- Idade -->
     <input type="number" id="portalIdade" class="portal-idade" placeholder="Idade" min="1" max="120">
 
     <div class="captcha-wrap">
@@ -418,20 +397,17 @@
 
 <div class="container">
 
-  <!-- MENSAGEM DE BOAS-VINDAS ANIMADA -->
   <div class="boas-vindas">
     <h2>👋 Bem-vindo ao Marketplace!</h2>
     <p>Encontre os melhores anúncios ou publique o seu. Boas compras!</p>
   </div>
 
-  <!-- Busca e filtro por preço -->
   <div class="barra-busca">
     <input type="text" id="buscaTexto" placeholder="🔎 Buscar por título ou descrição...">
     <input type="number" id="filtroPrecoMin" placeholder="Preço mín (R$)" min="0" step="0.01">
     <input type="number" id="filtroPrecoMax" placeholder="Preço máx (R$)" min="0" step="0.01">
   </div>
 
-  <!-- Formulário de login / cadastro -->
   <div class="form-login" id="formLogin">
     <h2 id="loginTitulo">Entrar</h2>
     <input type="email" id="loginEmail" placeholder="E-mail">
@@ -442,7 +418,6 @@
     <button id="btnEsqueciSenha" class="link-esqueci">Esqueci a senha</button>
   </div>
 
-  <!-- Formulário de novo anúncio -->
   <div class="form-anuncio" id="formAnuncio">
     <h2>Cadastrar novo anúncio</h2>
     <input type="text" id="novoTitulo" placeholder="Título do anúncio">
@@ -458,12 +433,10 @@
     <button id="salvarNovo">Publicar Anúncio</button>
   </div>
 
-  <!-- Grid de anúncios -->
   <div class="grid" id="gridAnuncios"></div>
   <div class="empty-msg" id="emptyMsg" style="display:none;">Nenhum anúncio encontrado.</div>
 </div>
 
-<!-- Modal de edição -->
 <div class="modal-overlay" id="modalEdicao">
   <div class="modal">
     <h2>Editar anúncio</h2>
@@ -484,7 +457,6 @@
   </div>
 </div>
 
-<!-- Modal de confirmação (editar / remover) -->
 <div class="modal-overlay" id="modalConfirm">
   <div class="modal modal-confirm">
     <h2 id="confirmTitulo">Confirmar</h2>
@@ -496,7 +468,43 @@
   </div>
 </div>
 
-<script>
+<div class="modal-overlay" id="modalRedirect">
+  <div class="modal modal-redirect">
+    <h2>⚠️ Aviso de redirecionamento</h2>
+    <p>Você está prestes a sair do Marketplace e será redirecionado para a <strong>página oficial do anúncio</strong>:</p>
+    <div class="url-destino" id="urlDestino"></div>
+    <p>Deseja continuar?</p>
+    <div class="modal-actions">
+      <button class="btn-cancelar" id="redirectCancelar">Cancelar</button>
+      <button class="btn-redirect-ok" id="redirectOk">Ir para a página oficial</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     FIREBASE (SDK modular via CDN) — SEM CLOUD STORAGE
+     ============================================================ -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getFirestore, collection, onSnapshot, addDoc, doc,
+  updateDoc, deleteDoc, query, orderBy, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ⚠️ SUBSTITUA PELOS DADOS DO SEU PROJETO FIREBASE */
+const firebaseConfig = {
+  apiKey: "SUA_API_KEY",
+  authDomain: "SEU_PROJETO.firebaseapp.com",
+  projectId: "SEU_PROJETO",
+  storageBucket: "SEU_PROJETO.appspot.com",
+  messagingSenderId: "SEU_SENDER_ID",
+  appId: "SEU_APP_ID"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const anunciosRef = collection(db, "anuncios");
+
 /* ============================================================
    TOASTS
    ============================================================ */
@@ -510,13 +518,18 @@ function mostrarToast(mensagem, tipo = '') {
 }
 
 /* ============================================================
-   ESTADO DE LOGIN (com persistência)
+   ESTADO DE LOGIN (com persistência) + UID local
    ============================================================ */
 let usuarioLogado = false;
 let usuarioNome = 'Usuário';
 let usuarioGenero = '';
 let usuarioIdade = '';
 let usuarioEmail = '';
+let usuarioUid = ''; // identificador local do dono do anúncio
+
+function gerarUid() {
+  return 'u_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+}
 
 function aplicarEstadoLogin() {
   const elementos = document.querySelectorAll('.somente-logado');
@@ -543,7 +556,6 @@ function aplicarEstadoLogin() {
   renderizar();
 }
 
-/* Salvar/restaurar sessão */
 const SESSAO_KEY = 'marketplace_sessao_v1';
 
 function salvarSessao() {
@@ -552,7 +564,8 @@ function salvarSessao() {
       nome: usuarioNome,
       genero: usuarioGenero,
       idade: usuarioIdade,
-      email: usuarioEmail
+      email: usuarioEmail,
+      uid: usuarioUid
     }));
   } else {
     localStorage.removeItem(SESSAO_KEY);
@@ -568,17 +581,18 @@ function restaurarSessao() {
       usuarioGenero = s.genero || '';
       usuarioIdade = s.idade || '';
       usuarioEmail = s.email || '';
+      usuarioUid = s.uid || gerarUid();
     }
   } catch (e) { /* ignora */ }
 }
 
-/* Logout */
 document.getElementById('btnSair').addEventListener('click', () => {
   usuarioLogado = false;
   usuarioNome = 'Usuário';
   usuarioGenero = '';
   usuarioIdade = '';
   usuarioEmail = '';
+  usuarioUid = '';
   salvarSessao();
   aplicarEstadoLogin();
   mostrarToast('Você saiu da conta.', 'sucesso');
@@ -657,6 +671,7 @@ document.getElementById('btnPortalEntrar').addEventListener('click', () => {
   usuarioNome = email.split('@')[0] || 'Usuário';
   usuarioGenero = generoSelecionado;
   usuarioIdade = idade;
+  usuarioUid = gerarUid();
   salvarSessao();
   aplicarEstadoLogin();
   mostrarToast('Bem-vindo, ' + usuarioNome + '!', 'sucesso');
@@ -694,67 +709,37 @@ atualizarVisitantes();
 setInterval(atualizarVisitantes, 5000);
 
 /* ============================================================
-   ESTADO
+   ESTADO — AGORA VEM DO FIRESTORE EM TEMPO REAL
    ============================================================ */
-const STORAGE_KEY = 'marketplace_anuncios_v2';
-
-const anunciosIniciais = [
-  {
-    id: 1,
-    titulo: 'iPhone 13 128GB',
-    descricao: 'Seminovo, sem riscos, bateria 95%.',
-    preco: 3200,
-    link: 'https://www.apple.com/br/iphone-13/',
-    imagens: [
-      'https://picsum.photos/seed/iphone/400/300',
-      'https://picsum.photos/seed/iphone2/400/300',
-      'https://picsum.photos/seed/iphone3/400/300'
-    ]
-  },
-  {
-    id: 2,
-    titulo: 'Bicicleta Caloi Aro 29',
-    descricao: 'Pouco usada, revisada, freios a disco.',
-    preco: 1450,
-    link: 'https://www.caloi.com/',
-    imagens: [
-      'https://picsum.photos/seed/bike/400/300',
-      'https://picsum.photos/seed/bike2/400/300'
-    ]
-  },
-  {
-    id: 3,
-    titulo: 'Notebook Dell Inspiron',
-    descricao: 'i5, 8GB RAM, SSD 256GB, perfeito para estudo.',
-    preco: 2800,
-    link: 'https://www.dell.com/br',
-    imagens: [
-      'https://picsum.photos/seed/notebook/400/300'
-    ]
-  }
-];
-
-let anuncios = carregarAnuncios();
+let anuncios = [];
 let filtroAtual = 'todos';
 let idEditando = null;
 let confirmAcao = null;
 
-function carregarAnuncios() {
-  try {
-    const salvo = localStorage.getItem(STORAGE_KEY);
-    if (salvo) return JSON.parse(salvo);
-  } catch (e) { /* ignora */ }
-  return anunciosIniciais;
-}
-
-function salvarAnuncios() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(anuncios));
-  } catch (e) { /* ignora */ }
-}
+/* Escuta em tempo real a coleção "anuncios" */
+const q = query(anunciosRef, orderBy('criadoEm', 'desc'));
+onSnapshot(q, (snapshot) => {
+  anuncios = snapshot.docs.map(d => {
+    const data = d.data();
+    return {
+      id: d.id,
+      titulo: data.titulo || '',
+      descricao: data.descricao || '',
+      preco: Number(data.preco) || 0,
+      link: data.link || '',
+      imagens: Array.isArray(data.imagens) ? data.imagens : [],
+      meu: data.uid === usuarioUid,
+      uid: data.uid || ''
+    };
+  });
+  renderizar();
+}, (erro) => {
+  console.error('Erro ao escutar anúncios:', erro);
+  mostrarToast('Erro ao carregar anúncios em tempo real.', 'erro');
+});
 
 /* ============================================================
-   FAVORITOS
+   FAVORITOS (local, por navegador)
    ============================================================ */
 const FAVORITOS_KEY = 'marketplace_favoritos_v1';
 
@@ -873,7 +858,6 @@ function renderizar() {
       galeria.appendChild(btnNext);
     }
 
-    // Favorito
     const btnFav = document.createElement('button');
     btnFav.className = 'favorito' + (favoritos.includes(anuncio.id) ? ' ativo' : '');
     btnFav.textContent = favoritos.includes(anuncio.id) ? '❤️' : '🤍';
@@ -931,8 +915,10 @@ function renderizar() {
 }
 
 /* ============================================================
-   BOTÃO COMPRAR
+   BOTÃO COMPRAR — COM AVISO DE REDIRECIONAMENTO
    ============================================================ */
+let linkPendente = '';
+
 function abrirLink(url) {
   if (!url || typeof url !== 'string' || url.trim() === '') {
     alert('Este anúncio não possui um link de origem configurado.');
@@ -940,6 +926,18 @@ function abrirLink(url) {
   }
   let destino = url.trim();
   if (!/^https?:\/\//i.test(destino)) destino = 'https://' + destino;
+
+  linkPendente = destino;
+  document.getElementById('urlDestino').textContent = destino;
+  document.getElementById('modalRedirect').classList.add('visible');
+}
+
+function confirmarRedirecionamento() {
+  const destino = linkPendente;
+  document.getElementById('modalRedirect').classList.remove('visible');
+  linkPendente = '';
+
+  if (!destino) return;
 
   const novaAba = window.open(destino, '_blank', 'noopener,noreferrer');
   if (!novaAba) {
@@ -951,7 +949,19 @@ function abrirLink(url) {
     a.click();
     document.body.removeChild(a);
   }
+  mostrarToast('Redirecionando para a página oficial...', 'sucesso');
 }
+
+function cancelarRedirecionamento() {
+  document.getElementById('modalRedirect').classList.remove('visible');
+  linkPendente = '';
+}
+
+document.getElementById('redirectOk').addEventListener('click', confirmarRedirecionamento);
+document.getElementById('redirectCancelar').addEventListener('click', cancelarRedirecionamento);
+document.getElementById('modalRedirect').addEventListener('click', (e) => {
+  if (e.target.id === 'modalRedirect') cancelarRedirecionamento();
+});
 
 /* ============================================================
    CONFIRMAÇÃO GENÉRICA
@@ -1013,7 +1023,7 @@ const atualizarPreviewNova = atualizarPreview('novaImagem', 'previewNovaImagem')
 const atualizarPreviewEdit = atualizarPreview('editImagem', 'previewEditImagem');
 
 /* ============================================================
-   CRIAR ANÚNCIO
+   CRIAR ANÚNCIO (Firestore)
    ============================================================ */
 function criarLinhaImagem(containerId, valor = '') {
   const container = document.getElementById(containerId);
@@ -1046,7 +1056,7 @@ function coletarImagens(containerId, principalId) {
   return imgs;
 }
 
-function criarAnuncio() {
+async function criarAnuncio() {
   if (!usuarioLogado) {
     alert('Faça login para publicar um anúncio.');
     return;
@@ -1063,34 +1073,35 @@ function criarAnuncio() {
     return;
   }
 
-  const novo = {
-    id: Date.now(),
-    titulo,
-    descricao,
-    preco,
-    link,
-    imagens: imagens.length ? imagens : ['https://picsum.photos/seed/' + Date.now() + '/400/300'],
-    meu: true
-  };
+  try {
+    await addDoc(anunciosRef, {
+      titulo,
+      descricao,
+      preco,
+      link,
+      imagens: imagens.length ? imagens : ['https://picsum.photos/seed/' + Date.now() + '/400/300'],
+      uid: usuarioUid,
+      criadoEm: serverTimestamp()
+    });
 
-  anuncios.unshift(novo);
-  salvarAnuncios();
+    document.getElementById('novoTitulo').value = '';
+    document.getElementById('novaDescricao').value = '';
+    document.getElementById('novoPreco').value = '';
+    document.getElementById('novoLink').value = '';
+    document.getElementById('novaImagem').value = '';
+    document.getElementById('imagensExtrasNovo').innerHTML = '';
+    document.getElementById('previewNovaImagem').innerHTML = '';
 
-  document.getElementById('novoTitulo').value = '';
-  document.getElementById('novaDescricao').value = '';
-  document.getElementById('novoPreco').value = '';
-  document.getElementById('novoLink').value = '';
-  document.getElementById('novaImagem').value = '';
-  document.getElementById('imagensExtrasNovo').innerHTML = '';
-  document.getElementById('previewNovaImagem').innerHTML = '';
-
-  document.getElementById('formAnuncio').classList.remove('visible');
-  renderizar();
-  mostrarToast('Anúncio publicado com sucesso!', 'sucesso');
+    document.getElementById('formAnuncio').classList.remove('visible');
+    mostrarToast('Anúncio publicado com sucesso!', 'sucesso');
+  } catch (e) {
+    console.error(e);
+    mostrarToast('Erro ao publicar anúncio.', 'erro');
+  }
 }
 
 /* ============================================================
-   EDITAR ANÚNCIO
+   EDITAR ANÚNCIO (Firestore)
    ============================================================ */
 function abrirEdicao(id) {
   if (!usuarioLogado) {
@@ -1116,7 +1127,7 @@ function abrirEdicao(id) {
   document.getElementById('modalEdicao').classList.add('visible');
 }
 
-function salvarEdicao() {
+async function salvarEdicao() {
   if (!usuarioLogado) {
     alert('Faça login para editar um anúncio.');
     return;
@@ -1136,16 +1147,20 @@ function salvarEdicao() {
     return;
   }
 
-  anuncio.titulo = titulo;
-  anuncio.descricao = descricao;
-  anuncio.preco = preco;
-  anuncio.link = link;
-  if (imagens.length) anuncio.imagens = imagens;
-
-  salvarAnuncios();
-  fecharModalEdicao();
-  renderizar();
-  mostrarToast('Anúncio atualizado!', 'sucesso');
+  try {
+    await updateDoc(doc(db, 'anuncios', idEditando), {
+      titulo,
+      descricao,
+      preco,
+      link,
+      imagens: imagens.length ? imagens : anuncio.imagens
+    });
+    fecharModalEdicao();
+    mostrarToast('Anúncio atualizado!', 'sucesso');
+  } catch (e) {
+    console.error(e);
+    mostrarToast('Erro ao atualizar anúncio.', 'erro');
+  }
 }
 
 function fecharModalEdicao() {
@@ -1154,17 +1169,20 @@ function fecharModalEdicao() {
 }
 
 /* ============================================================
-   REMOVER ANÚNCIO
+   REMOVER ANÚNCIO (Firestore)
    ============================================================ */
-function removerAnuncio(id) {
+async function removerAnuncio(id) {
   if (!usuarioLogado) {
     alert('Faça login para remover um anúncio.');
     return;
   }
-  anuncios = anuncios.filter(a => a.id !== id);
-  salvarAnuncios();
-  renderizar();
-  mostrarToast('Anúncio removido.', 'sucesso');
+  try {
+    await deleteDoc(doc(db, 'anuncios', id));
+    mostrarToast('Anúncio removido.', 'sucesso');
+  } catch (e) {
+    console.error(e);
+    mostrarToast('Erro ao remover anúncio.', 'erro');
+  }
 }
 
 /* ============================================================
@@ -1197,6 +1215,7 @@ document.getElementById('btnFazerLogin').addEventListener('click', () => {
   usuarioLogado = true;
   usuarioEmail = email;
   usuarioNome = email.split('@')[0] || 'Usuário';
+  usuarioUid = gerarUid();
   salvarSessao();
   aplicarEstadoLogin();
   mostrarToast('Bem-vindo, ' + usuarioNome + '!', 'sucesso');
@@ -1269,13 +1288,11 @@ document.getElementById('confirmOk').addEventListener('click', () => {
   if (typeof acao === 'function') acao();
 });
 
-// Busca e filtro
 ['buscaTexto', 'filtroPrecoMin', 'filtroPrecoMax'].forEach(id => {
   const el = document.getElementById(id);
   if (el) el.addEventListener('input', renderizar);
 });
 
-// Restaura sessão e aplica estado
 restaurarSessao();
 aplicarEstadoLogin();
 renderizar();
