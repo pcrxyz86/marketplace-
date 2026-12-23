@@ -482,26 +482,33 @@
 </div>
 
 <!-- ============================================================
-     FIREBASE (SDK modular via CDN) — SEM CLOUD STORAGE
+     FIREBASE — AUTH + FIRESTORE (SDK modular via CDN)
      ============================================================ -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+  signOut, onAuthStateChanged, sendPasswordResetEmail
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, collection, onSnapshot, addDoc, doc,
   updateDoc, deleteDoc, query, orderBy, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-/* ⚠️ SUBSTITUA PELOS DADOS DO SEU PROJETO FIREBASE */
+/* ============================================================
+   CONFIGURAÇÃO REAL DO SEU PROJETO
+   ============================================================ */
 const firebaseConfig = {
-  apiKey: "SUA_API_KEY",
-  authDomain: "SEU_PROJETO.firebaseapp.com",
-  projectId: "SEU_PROJETO",
-  storageBucket: "SEU_PROJETO.appspot.com",
-  messagingSenderId: "SEU_SENDER_ID",
-  appId: "SEU_APP_ID"
+  apiKey: "AIzaSyD41WJegwdyc46nWoER-aneY4wRBoq1jiQ",
+  authDomain: "marketplace-online-7a392.firebaseapp.com",
+  projectId: "marketplace-online-7a392",
+  storageBucket: "marketplace-online-7a392.firebasestorage.app",
+  messagingSenderId: "838085483719",
+  appId: "1:838085483719:web:da70df243729a3c030b2e2"
 };
 
 const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
 const db = getFirestore(app);
 const anunciosRef = collection(db, "anuncios");
 
@@ -518,18 +525,12 @@ function mostrarToast(mensagem, tipo = '') {
 }
 
 /* ============================================================
-   ESTADO DE LOGIN (com persistência) + UID local
+   ESTADO DE LOGIN — GERENCIADO PELO FIREBASE AUTH
    ============================================================ */
 let usuarioLogado = false;
 let usuarioNome = 'Usuário';
-let usuarioGenero = '';
-let usuarioIdade = '';
 let usuarioEmail = '';
-let usuarioUid = ''; // identificador local do dono do anúncio
-
-function gerarUid() {
-  return 'u_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
-}
+let usuarioUid = '';
 
 function aplicarEstadoLogin() {
   const elementos = document.querySelectorAll('.somente-logado');
@@ -556,50 +557,35 @@ function aplicarEstadoLogin() {
   renderizar();
 }
 
-const SESSAO_KEY = 'marketplace_sessao_v1';
-
-function salvarSessao() {
-  if (usuarioLogado) {
-    localStorage.setItem(SESSAO_KEY, JSON.stringify({
-      nome: usuarioNome,
-      genero: usuarioGenero,
-      idade: usuarioIdade,
-      email: usuarioEmail,
-      uid: usuarioUid
-    }));
+/* O SDK do Firebase Auth persiste a sessão automaticamente.
+   Este listener mantém o app em sincronia com o estado real do Auth. */
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    usuarioLogado = true;
+    usuarioUid = user.uid;
+    usuarioEmail = user.email || '';
+    usuarioNome = usuarioEmail.split('@')[0] || 'Usuário';
   } else {
-    localStorage.removeItem(SESSAO_KEY);
+    usuarioLogado = false;
+    usuarioUid = '';
+    usuarioEmail = '';
+    usuarioNome = 'Usuário';
   }
-}
-
-function restaurarSessao() {
-  try {
-    const s = JSON.parse(localStorage.getItem(SESSAO_KEY) || 'null');
-    if (s && s.nome) {
-      usuarioLogado = true;
-      usuarioNome = s.nome;
-      usuarioGenero = s.genero || '';
-      usuarioIdade = s.idade || '';
-      usuarioEmail = s.email || '';
-      usuarioUid = s.uid || gerarUid();
-    }
-  } catch (e) { /* ignora */ }
-}
-
-document.getElementById('btnSair').addEventListener('click', () => {
-  usuarioLogado = false;
-  usuarioNome = 'Usuário';
-  usuarioGenero = '';
-  usuarioIdade = '';
-  usuarioEmail = '';
-  usuarioUid = '';
-  salvarSessao();
   aplicarEstadoLogin();
-  mostrarToast('Você saiu da conta.', 'sucesso');
+});
+
+document.getElementById('btnSair').addEventListener('click', async () => {
+  try {
+    await signOut(auth);
+    mostrarToast('Você saiu da conta.', 'sucesso');
+  } catch (e) {
+    console.error(e);
+    mostrarToast('Erro ao sair.', 'erro');
+  }
 });
 
 /* ============================================================
-   PORTAL DE LOGIN + CAPTCHA ANIMADO + GÊNERO/IDADE
+   PORTAL DE LOGIN + CAPTCHA + GÊNERO/IDADE
    ============================================================ */
 let captchaResultado = 0;
 let generoSelecionado = '';
@@ -635,7 +621,7 @@ function renderCaptcha(a, b, op) {
 
 document.getElementById('captchaRefresh').addEventListener('click', gerarCaptcha);
 
-document.getElementById('btnPortalEntrar').addEventListener('click', () => {
+document.getElementById('btnPortalEntrar').addEventListener('click', async () => {
   const email = document.getElementById('portalEmail').value.trim();
   const senha = document.getElementById('portalSenha').value;
   const idade = document.getElementById('portalIdade').value.trim();
@@ -644,6 +630,11 @@ document.getElementById('btnPortalEntrar').addEventListener('click', () => {
 
   if (!email || !senha) {
     erro.textContent = 'Preencha e-mail e senha.';
+    erro.classList.add('visible');
+    return;
+  }
+  if (senha.length < 6) {
+    erro.textContent = 'A senha deve ter ao menos 6 caracteres.';
     erro.classList.add('visible');
     return;
   }
@@ -664,17 +655,26 @@ document.getElementById('btnPortalEntrar').addEventListener('click', () => {
     return;
   }
   erro.classList.remove('visible');
-  document.getElementById('portalLogin').classList.remove('visible');
 
-  usuarioLogado = true;
-  usuarioEmail = email;
-  usuarioNome = email.split('@')[0] || 'Usuário';
-  usuarioGenero = generoSelecionado;
-  usuarioIdade = idade;
-  usuarioUid = gerarUid();
-  salvarSessao();
-  aplicarEstadoLogin();
-  mostrarToast('Bem-vindo, ' + usuarioNome + '!', 'sucesso');
+  try {
+    // Tenta login; se falhar, cria conta automaticamente
+    let cred;
+    try {
+      cred = await signInWithEmailAndPassword(auth, email, senha);
+    } catch (e) {
+      if (e.code === 'auth/user-not-found' || e.code === 'auth/invalid-credential') {
+        cred = await createUserWithEmailAndPassword(auth, email, senha);
+      } else {
+        throw e;
+      }
+    }
+    document.getElementById('portalLogin').classList.remove('visible');
+    mostrarToast('Bem-vindo, ' + (cred.user.email || '').split('@')[0] + '!', 'sucesso');
+  } catch (e) {
+    console.error(e);
+    erro.textContent = traduzirErroAuth(e.code);
+    erro.classList.add('visible');
+  }
 });
 
 document.getElementById('fecharPortal').addEventListener('click', () => {
@@ -687,6 +687,24 @@ document.getElementById('btnLogin').addEventListener('click', () => {
 });
 
 gerarCaptcha();
+
+/* ============================================================
+   TRADUÇÃO DE ERROS DO FIREBASE AUTH
+   ============================================================ */
+function traduzirErroAuth(code) {
+  const mapa = {
+    'auth/invalid-email': 'E-mail inválido.',
+    'auth/user-disabled': 'Conta desativada.',
+    'auth/user-not-found': 'Usuário não encontrado.',
+    'auth/wrong-password': 'Senha incorreta.',
+    'auth/invalid-credential': 'E-mail ou senha incorretos.',
+    'auth/email-already-in-use': 'Este e-mail já está cadastrado.',
+    'auth/weak-password': 'Senha fraca (mínimo 6 caracteres).',
+    'auth/too-many-requests': 'Muitas tentativas. Tente novamente mais tarde.',
+    'auth/network-request-failed': 'Falha de conexão. Verifique sua internet.'
+  };
+  return mapa[code] || 'Erro ao autenticar. Tente novamente.';
+}
 
 /* ============================================================
    CONTADOR DE VISITANTES
@@ -709,14 +727,13 @@ atualizarVisitantes();
 setInterval(atualizarVisitantes, 5000);
 
 /* ============================================================
-   ESTADO — AGORA VEM DO FIRESTORE EM TEMPO REAL
+   ESTADO — FIRESTORE EM TEMPO REAL
    ============================================================ */
 let anuncios = [];
 let filtroAtual = 'todos';
 let idEditando = null;
 let confirmAcao = null;
 
-/* Escuta em tempo real a coleção "anuncios" */
 const q = query(anunciosRef, orderBy('criadoEm', 'desc'));
 onSnapshot(q, (snapshot) => {
   anuncios = snapshot.docs.map(d => {
@@ -735,7 +752,11 @@ onSnapshot(q, (snapshot) => {
   renderizar();
 }, (erro) => {
   console.error('Erro ao escutar anúncios:', erro);
-  mostrarToast('Erro ao carregar anúncios em tempo real.', 'erro');
+  if (erro.code === 'permission-denied') {
+    mostrarToast('Faça login para ver os anúncios.', 'erro');
+  } else {
+    mostrarToast('Erro ao carregar anúncios em tempo real.', 'erro');
+  }
 });
 
 /* ============================================================
@@ -783,6 +804,13 @@ function renderizar() {
   const grid = document.getElementById('gridAnuncios');
   const emptyMsg = document.getElementById('emptyMsg');
   grid.innerHTML = '';
+
+  // Não logado: não mostra anúncios (regra do Firestore exige auth)
+  if (!usuarioLogado) {
+    emptyMsg.style.display = 'block';
+    emptyMsg.textContent = 'Faça login para ver os anúncios.';
+    return;
+  }
 
   const busca = (document.getElementById('buscaTexto')?.value || '').toLowerCase().trim();
   const precoMin = parseFloat(document.getElementById('filtroPrecoMin')?.value);
@@ -888,7 +916,7 @@ function renderizar() {
     btnComprar.addEventListener('click', () => abrirLink(anuncio.link));
     actions.appendChild(btnComprar);
 
-    if (filtroAtual === 'meus' && usuarioLogado) {
+    if (filtroAtual === 'meus' && usuarioLogado && anuncio.meu) {
       const btnEditar = document.createElement('button');
       btnEditar.className = 'btn-editar';
       btnEditar.textContent = 'Editar';
@@ -915,7 +943,7 @@ function renderizar() {
 }
 
 /* ============================================================
-   BOTÃO COMPRAR — COM AVISO DE REDIRECIONAMENTO
+   BOTÃO COMPRAR — AVISO DE REDIRECIONAMENTO
    ============================================================ */
 let linkPendente = '';
 
@@ -1053,7 +1081,7 @@ function coletarImagens(containerId, principalId) {
     const v = inp.value.trim();
     if (v) imgs.push(v);
   });
-  return imgs;
+  return imgs.slice(0, 10); // respeita o limite da regra
 }
 
 async function criarAnuncio() {
@@ -1070,6 +1098,18 @@ async function criarAnuncio() {
 
   if (!titulo || !descricao || isNaN(preco) || !link) {
     alert('Preencha título, descrição, preço e link do anúncio.');
+    return;
+  }
+  if (titulo.length > 120) {
+    alert('Título muito longo (máx. 120 caracteres).');
+    return;
+  }
+  if (descricao.length > 2000) {
+    alert('Descrição muito longa (máx. 2000 caracteres).');
+    return;
+  }
+  if (!/^https?:\/\//i.test(link)) {
+    alert('O link deve começar com http:// ou https://');
     return;
   }
 
@@ -1096,7 +1136,7 @@ async function criarAnuncio() {
     mostrarToast('Anúncio publicado com sucesso!', 'sucesso');
   } catch (e) {
     console.error(e);
-    mostrarToast('Erro ao publicar anúncio.', 'erro');
+    mostrarToast('Erro ao publicar anúncio: ' + (e.code || e.message), 'erro');
   }
 }
 
@@ -1111,6 +1151,10 @@ function abrirEdicao(id) {
 
   const anuncio = anuncios.find(a => a.id === id);
   if (!anuncio) return;
+  if (anuncio.uid !== usuarioUid) {
+    alert('Você não tem permissão para editar este anúncio.');
+    return;
+  }
 
   idEditando = id;
   document.getElementById('editTitulo').value = anuncio.titulo;
@@ -1135,6 +1179,10 @@ async function salvarEdicao() {
 
   const anuncio = anuncios.find(a => a.id === idEditando);
   if (!anuncio) return;
+  if (anuncio.uid !== usuarioUid) {
+    alert('Você não tem permissão para editar este anúncio.');
+    return;
+  }
 
   const titulo = document.getElementById('editTitulo').value.trim();
   const descricao = document.getElementById('editDescricao').value.trim();
@@ -1146,6 +1194,14 @@ async function salvarEdicao() {
     alert('Preencha título, descrição, preço e link do anúncio.');
     return;
   }
+  if (titulo.length > 120 || descricao.length > 2000) {
+    alert('Título ou descrição excedem o limite.');
+    return;
+  }
+  if (!/^https?:\/\//i.test(link)) {
+    alert('O link deve começar com http:// ou https://');
+    return;
+  }
 
   try {
     await updateDoc(doc(db, 'anuncios', idEditando), {
@@ -1153,13 +1209,14 @@ async function salvarEdicao() {
       descricao,
       preco,
       link,
-      imagens: imagens.length ? imagens : anuncio.imagens
+      imagens: imagens.length ? imagens : anuncio.imagens,
+      atualizadoEm: serverTimestamp()
     });
     fecharModalEdicao();
     mostrarToast('Anúncio atualizado!', 'sucesso');
   } catch (e) {
     console.error(e);
-    mostrarToast('Erro ao atualizar anúncio.', 'erro');
+    mostrarToast('Erro ao atualizar anúncio: ' + (e.code || e.message), 'erro');
   }
 }
 
@@ -1176,17 +1233,22 @@ async function removerAnuncio(id) {
     alert('Faça login para remover um anúncio.');
     return;
   }
+  const anuncio = anuncios.find(a => a.id === id);
+  if (anuncio && anuncio.uid !== usuarioUid) {
+    alert('Você não tem permissão para remover este anúncio.');
+    return;
+  }
   try {
     await deleteDoc(doc(db, 'anuncios', id));
     mostrarToast('Anúncio removido.', 'sucesso');
   } catch (e) {
     console.error(e);
-    mostrarToast('Erro ao remover anúncio.', 'erro');
+    mostrarToast('Erro ao remover anúncio: ' + (e.code || e.message), 'erro');
   }
 }
 
 /* ============================================================
-   LOGIN / ESQUECI A SENHA
+   LOGIN / CADASTRO / ESQUECI A SENHA (Firebase Auth real)
    ============================================================ */
 let modoLogin = 'login';
 
@@ -1200,35 +1262,47 @@ document.getElementById('btnAlternarCadastro').addEventListener('click', () => {
     modoLogin === 'cadastro' ? 'Já tenho conta' : 'Criar conta';
 });
 
-document.getElementById('btnFazerLogin').addEventListener('click', () => {
+document.getElementById('btnFazerLogin').addEventListener('click', async () => {
   const email = document.getElementById('loginEmail').value.trim();
   const senha = document.getElementById('loginSenha').value;
   if (!email || !senha) {
     alert('Preencha e-mail e senha.');
     return;
   }
-  alert(modoLogin === 'cadastro'
-    ? 'Conta criada com sucesso (simulação).'
-    : 'Login realizado com sucesso (simulação).');
-  document.getElementById('formLogin').classList.remove('visible');
+  if (senha.length < 6) {
+    alert('A senha deve ter ao menos 6 caracteres.');
+    return;
+  }
 
-  usuarioLogado = true;
-  usuarioEmail = email;
-  usuarioNome = email.split('@')[0] || 'Usuário';
-  usuarioUid = gerarUid();
-  salvarSessao();
-  aplicarEstadoLogin();
-  mostrarToast('Bem-vindo, ' + usuarioNome + '!', 'sucesso');
+  try {
+    if (modoLogin === 'cadastro') {
+      await createUserWithEmailAndPassword(auth, email, senha);
+      mostrarToast('Conta criada com sucesso!', 'sucesso');
+    } else {
+      await signInWithEmailAndPassword(auth, email, senha);
+      mostrarToast('Login realizado com sucesso!', 'sucesso');
+    }
+    document.getElementById('formLogin').classList.remove('visible');
+  } catch (e) {
+    console.error(e);
+    alert(traduzirErroAuth(e.code));
+  }
 });
 
-document.getElementById('btnEsqueciSenha').addEventListener('click', () => {
+document.getElementById('btnEsqueciSenha').addEventListener('click', async () => {
   const email = prompt('Digite o e-mail cadastrado para recuperar a senha:');
   if (email === null) return;
   if (!email.trim()) {
     alert('Informe um e-mail válido.');
     return;
   }
-  alert(`Se existir uma conta para "${email.trim()}", enviaremos um link de redefinição de senha para o seu e-mail.`);
+  try {
+    await sendPasswordResetEmail(auth, email.trim());
+    alert(`Se existir uma conta para "${email.trim()}", enviaremos um link de redefinição de senha para o seu e-mail.`);
+  } catch (e) {
+    console.error(e);
+    alert(traduzirErroAuth(e.code));
+  }
 });
 
 /* ============================================================
@@ -1292,10 +1366,6 @@ document.getElementById('confirmOk').addEventListener('click', () => {
   const el = document.getElementById(id);
   if (el) el.addEventListener('input', renderizar);
 });
-
-restaurarSessao();
-aplicarEstadoLogin();
-renderizar();
 </script>
 </body>
 </html>
