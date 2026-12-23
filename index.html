@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marketplace - Anúncios</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
+  body { background: #f4f5f7; color: #222; padding-bottom: 60px; }
+
+  header {
+    background: #1a1a2e; color: #fff; padding: 16px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px;
+  }
+  header h1 { font-size: 20px; }
+  .nav-buttons { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .nav-buttons button {
+    background: #2e2e4d; color: #fff; border: none; padding: 10px 16px;
+    border-radius: 8px; cursor: pointer; font-size: 14px; transition: .2s;
+  }
+  .nav-buttons button.active { background: #e94560; }
+  .nav-buttons button:hover { opacity: .85; }
+
+  /* Nome do usuário logado */
+  .usuario-info {
+    background: #2e2e4d; color: #fff; padding: 8px 14px; border-radius: 8px;
+    font-size: 13px; display: flex; align-items: center; gap: 6px;
+  }
+
+  /* ============================================================
+     MENSAGEM DE BOAS-VINDAS ANIMADA
+     ============================================================ */
+  .boas-vindas {
+    background: linear-gradient(120deg, #e94560, #0f3460, #0f9d58, #e94560);
+    background-size: 300% 300%;
+    animation: moverGradienteBoasVindas 6s ease infinite;
+    color: #fff; text-align: center; padding: 22px 16px;
+    border-radius: 14px; margin-bottom: 24px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.15);
+    overflow: hidden;
+  }
+  @keyframes moverGradienteBoasVindas {
+    0%   { background-position: 0% 50%; }
+    50%  { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+  .boas-vindas h2 {
+    font-size: 24px; margin-bottom: 6px;
+    animation: aparecerBoasVindas .8s ease both, flutuarBoasVindas 3s ease-in-out infinite;
+  }
+  .boas-vindas p {
+    font-size: 14px; opacity: .95;
+    animation: aparecerBoasVindas 1.2s ease both;
+  }
+  @keyframes aparecerBoasVindas {
+    from { opacity: 0; transform: translateY(14px) scale(.96); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes flutuarBoasVindas {
+    0%,100% { transform: translateY(0); }
+    50%     { transform: translateY(-4px); }
+  }
+
+  /* Contador de visitantes */
+  .visitantes {
+    background: #2e2e4d; color: #fff; padding: 8px 14px; border-radius: 8px;
+    font-size: 13px; display: flex; align-items: center; gap: 6px;
+  }
+  .visitantes .bolinha {
+    width: 8px; height: 8px; border-radius: 50%; background: #0f9d58;
+    display: inline-block; animation: pulsar 1.4s infinite;
+  }
+  @keyframes pulsar { 0%,100%{opacity:1;} 50%{opacity:.3;} }
+
+  .container { max-width: 1100px; margin: 24px auto; padding: 0 16px; }
+
+  /* ============================================================
+     BUSCA E FILTRO POR PREÇO
+     ============================================================ */
+  .barra-busca {
+    background: #fff; border-radius: 12px; padding: 14px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.08); margin-bottom: 20px;
+    display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+  }
+  .barra-busca input {
+    padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px;
+    font-size: 14px; flex: 1; min-width: 140px;
+  }
+  .barra-busca input:focus { outline: none; border-color: #e94560; }
+
+  /* Formulário */
+  .form-anuncio, .form-login {
+    background: #fff; border-radius: 12px; padding: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.08); margin-bottom: 24px;
+    display: none;
+  }
+  .form-anuncio.visible, .form-login.visible { display: block; }
+  .form-anuncio h2, .form-login h2 { font-size: 18px; margin-bottom: 14px; }
+  .form-anuncio input, .form-anuncio textarea,
+  .form-login input {
+    width: 100%; padding: 10px 12px; border: 1px solid #ccc;
+    border-radius: 8px; margin-bottom: 12px; font-size: 14px;
+  }
+  .form-anuncio textarea { resize: vertical; min-height: 70px; }
+  .form-anuncio button, .form-login button {
+    background: #e94560; color: #fff; border: none; padding: 10px 20px;
+    border-radius: 8px; cursor: pointer; font-size: 14px;
+  }
+  .form-login .link-esqueci {
+    display: inline-block; margin-top: 10px; color: #e94560;
+    font-size: 13px; cursor: pointer; text-decoration: underline;
+    background: none; border: none; padding: 0;
+  }
+
+  /* Imagens adicionais no formulário */
+  .imagens-extras { margin-bottom: 12px; }
+  .imagens-extras .linha-img {
+    display: flex; gap: 8px; margin-bottom: 8px;
+  }
+  .imagens-extras .linha-img input { margin-bottom: 0; flex: 1; }
+  .imagens-extras .linha-img button {
+    background: #d93025; padding: 0 12px; border-radius: 8px;
+  }
+  .btn-add-img {
+    background: #2e2e4d; color: #fff; border: none; padding: 8px 14px;
+    border-radius: 8px; cursor: pointer; font-size: 13px; margin-bottom: 12px;
+  }
+
+  /* Grid */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
+  .card {
+    background: #fff; border-radius: 12px; overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,.08); display: flex; flex-direction: column;
+  }
+  .card .galeria { position: relative; }
+  .card .galeria img { width: 100%; height: 160px; object-fit: cover; background: #ddd; display: block; }
+  .card .galeria .nav-img {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    background: rgba(0,0,0,.5); color: #fff; border: none;
+    width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
+    font-size: 14px; line-height: 1;
+  }
+  .card .galeria .prev { left: 6px; }
+  .card .galeria .next { right: 6px; }
+  .card .galeria .contador {
+    position: absolute; bottom: 6px; right: 8px;
+    background: rgba(0,0,0,.6); color: #fff; font-size: 11px;
+    padding: 2px 6px; border-radius: 10px;
+  }
+  .card .favorito {
+    position: absolute; top: 8px; right: 8px;
+    background: rgba(255,255,255,.85); border: none; border-radius: 50%;
+    width: 32px; height: 32px; cursor: pointer; font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform .2s;
+  }
+  .card .favorito:hover { transform: scale(1.15); }
+  .card .favorito.ativo { color: #e94560; }
+
+  .card .info { padding: 14px; flex: 1; display: flex; flex-direction: column; }
+  .card h3 { font-size: 16px; margin-bottom: 6px; }
+  .card p.desc { font-size: 13px; color: #555; margin-bottom: 10px; flex: 1; }
+  .card .preco { font-size: 18px; font-weight: 700; color: #e94560; margin-bottom: 10px; }
+
+  .card .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .card .actions button {
+    flex: 1; min-width: 80px; padding: 8px 10px; border: none;
+    border-radius: 8px; cursor: pointer; font-size: 13px; transition: .2s;
+  }
+  .btn-comprar { background: #0f9d58; color: #fff; }
+  .btn-editar { background: #f4b400; color: #222; }
+  .btn-remover { background: #d93025; color: #fff; }
+  .card .actions button:hover { opacity: .85; }
+
+  .empty-msg { text-align: center; color: #777; padding: 40px 0; font-size: 15px; }
+
+  /* Modais */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.5);
+    display: none; align-items: center; justify-content: center; z-index: 100;
+    padding: 16px;
+  }
+  .modal-overlay.visible { display: flex; }
+  .modal {
+    background: #fff; border-radius: 12px; padding: 22px;
+    width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto;
+  }
+  .modal h2 { font-size: 18px; margin-bottom: 14px; }
+  .modal input, .modal textarea {
+    width: 100%; padding: 10px 12px; border: 1px solid #ccc;
+    border-radius: 8px; margin-bottom: 12px; font-size: 14px;
+  }
+  .modal textarea { resize: vertical; min-height: 70px; }
+  .modal .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+  .modal .modal-actions button {
+    padding: 10px 18px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px;
+  }
+  .btn-salvar { background: #0f9d58; color: #fff; }
+  .btn-cancelar { background: #ccc; color: #222; }
+  .btn-confirmar-remover { background: #d93025; color: #fff; }
+
+  .modal-confirm p { font-size: 14px; color: #444; margin-bottom: 16px; }
+
+  /* ============================================================
+     PORTAL DE LOGIN
+     ============================================================ */
+  .portal-login {
+    position: fixed; inset: 0; z-index: 9999;
+    background: rgba(26,26,46,.85);
+    display: none; align-items: center; justify-content: center;
+    padding: 16px;
+  }
+  .portal-login.visible { display: flex; }
+
+  .portal-box {
+    background: #fff; border-radius: 16px; padding: 28px 26px;
+    width: 100%; max-width: 360px;
+    box-shadow: 0 20px 50px rgba(0,0,0,.45);
+    animation: subirPortal .4s ease;
+  }
+  @keyframes subirPortal {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .portal-box h2 {
+    font-size: 20px; text-align: center; margin-bottom: 4px; color: #1a1a2e;
+  }
+  .portal-box .subtitulo {
+    font-size: 12px; text-align: center; color: #777; margin-bottom: 18px;
+  }
+  .portal-box input {
+    width: 100%; padding: 11px 13px; border: 1px solid #ccc;
+    border-radius: 9px; margin-bottom: 12px; font-size: 14px;
+    outline: none; transition: border-color .2s;
+  }
+  .portal-box input:focus { border-color: #e94560; }
+
+  /* Gênero (só ícone) e idade */
+  .portal-genero {
+    display: flex; gap: 8px; margin-bottom: 12px;
+    justify-content: center;
+  }
+  .portal-genero button {
+    background: #f4f5f7; border: 2px solid #ddd; border-radius: 9px;
+    width: 46px; height: 46px; cursor: pointer; font-size: 20px;
+    display: flex; align-items: center; justify-content: center;
+    transition: .2s;
+  }
+  .portal-genero button:hover { border-color: #e94560; }
+  .portal-genero button.selecionado {
+    border-color: #e94560; background: #ffe8ec;
+  }
+  .portal-idade {
+    width: 100%; padding: 11px 13px; border: 1px solid #ccc;
+    border-radius: 9px; margin-bottom: 12px; font-size: 14px;
+    outline: none; transition: border-color .2s;
+  }
+  .portal-idade:focus { border-color: #e94560; }
+
+  .captcha-wrap {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+  }
+  .captcha-caixa {
+    background: linear-gradient(120deg, #e94560, #0f3460, #0f9d58, #e94560);
+    background-size: 300% 300%;
+    animation: moverGradiente 4s ease infinite;
+    color: #fff; font-weight: 700; font-size: 15px;
+    padding: 10px 12px; border-radius: 9px; flex: 1;
+    text-align: center; letter-spacing: 1px;
+    user-select: none; position: relative; overflow: hidden;
+  }
+  @keyframes moverGradiente {
+    0%   { background-position: 0% 50%; }
+    50%  { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+  .captcha-caixa .num {
+    display: inline-block;
+    animation: flutuar 2s ease-in-out infinite;
+  }
+  .captcha-caixa .num:nth-child(2) { animation-delay: .3s; }
+  .captcha-caixa .num:nth-child(3) { animation-delay: .6s; }
+  .captcha-caixa .num:nth-child(4) { animation-delay: .9s; }
+  @keyframes flutuar {
+    0%,100% { transform: translateY(0); }
+    50%     { transform: translateY(-3px); }
+  }
+  .captcha-wrap input {
+    width: 90px; margin-bottom: 0; text-align: center;
+    padding: 10px 8px; font-size: 14px;
+  }
+  .captcha-refresh {
+    background: #f4f5f7; border: 1px solid #ddd; border-radius: 9px;
+    width: 38px; height: 38px; cursor: pointer; font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform .4s;
+  }
+  .captcha-refresh:hover { transform: rotate(180deg); }
+
+  .portal-box .btn-entrar {
+    width: 100%; background: #e94560; color: #fff; border: none;
+    padding: 12px; border-radius: 9px; cursor: pointer; font-size: 15px;
+    font-weight: 600; margin-top: 4px; transition: opacity .2s;
+  }
+  .portal-box .btn-entrar:hover { opacity: .88; }
+  .portal-box .erro-captcha {
+    color: #d93025; font-size: 12px; margin: -6px 0 10px;
+    display: none; text-align: center;
+  }
+  .portal-box .erro-captcha.visible { display: block; }
+  .portal-box .fechar-portal {
+    background: none; border: none; color: #999; font-size: 13px;
+    cursor: pointer; display: block; margin: 10px auto 0; text-decoration: underline;
+  }
+
+  /* Classe utilitária para esconder elementos de quem não está logado */
+  .somente-logado { display: none !important; }
+  .somente-logado.visivel { display: inline-block !important; }
+
+  /* ============================================================
+     TOASTS (notificações)
+     ============================================================ */
+  .toast-container {
+    position: fixed; top: 20px; right: 20px; z-index: 10000;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .toast {
+    background: #1a1a2e; color: #fff; padding: 12px 18px;
+    border-radius: 10px; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.25);
+    animation: entrarToast .3s ease, sairToast .3s ease 2.7s forwards;
+    max-width: 300px;
+  }
+  .toast.sucesso { background: #0f9d58; }
+  .toast.erro { background: #d93025; }
+  @keyframes entrarToast {
+    from { opacity: 0; transform: translateX(30px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes sairToast {
+    to { opacity: 0; transform: translateX(30px); }
+  }
+
+  /* ============================================================
+     RESPONSIVIDADE
+     ============================================================ */
+  @media (max-width: 640px) {
+    header { padding: 12px 16px; }
+    header h1 { font-size: 18px; }
+    .nav-buttons { width: 100%; }
+    .nav-buttons button { flex: 1; min-width: 90px; padding: 9px 10px; font-size: 13px; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+    .card .galeria img { height: 120px; }
+    .card h3 { font-size: 14px; }
+    .card .preco { font-size: 16px; }
+    .boas-vindas h2 { font-size: 20px; }
+    .boas-vindas p { font-size: 13px; }
+    .barra-busca { flex-direction: column; align-items: stretch; }
+    .portal-box { padding: 22px 18px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOASTS -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ============================================================
+     PORTAL DE LOGIN
+     ============================================================ -->
+<div class="portal-login" id="portalLogin">
+  <div class="portal-box">
+    <h2 id="portalTitulo">Entrar</h2>
+    <p class="subtitulo" id="portalSubtitulo">Entre para acessar os anúncios</p>
+
+    <input type="email" id="portalEmail" placeholder="E-mail">
+    <input type="password" id="portalSenha" placeholder="Senha">
+
+    <!-- Gênero (só ícone) -->
+    <div class="portal-genero" id="portalGenero">
+      <button type="button" data-genero="masculino" title="Masculino">♂</button>
+      <button type="button" data-genero="feminino" title="Feminino">♀</button>
+      <button type="button" data-genero="outro" title="Outro">⚧</button>
+    </div>
+
+    <!-- Idade -->
+    <input type="number" id="portalIdade" class="portal-idade" placeholder="Idade" min="1" max="120">
+
+    <div class="captcha-wrap">
+      <div class="captcha-caixa" id="captchaCaixa"></div>
+      <input type="number" id="captchaResposta" placeholder="=?">
+      <button class="captcha-refresh" id="captchaRefresh" title="Gerar novo captcha">↻</button>
+    </div>
+    <div class="erro-captcha" id="erroCaptcha">Resposta do captcha incorreta. Tente novamente.</div>
+
+    <button class="btn-entrar" id="btnPortalEntrar">Entrar</button>
+    <button class="fechar-portal" id="fecharPortal">Fechar</button>
+  </div>
+</div>
+
+<header>
+  <h1>🛒 Marketplace</h1>
+  <div class="nav-buttons">
+    <button id="btnTodos" class="active">Todos os Anúncios</button>
+    <button id="btnMeus" class="somente-logado">Meus Anúncios</button>
+    <button id="btnNovo" class="somente-logado">+ Novo Anúncio</button>
+    <button id="btnLogin">Entrar / Criar conta</button>
+    <div class="usuario-info somente-logado" id="usuarioInfo">
+      <span id="usuarioNome">Usuário</span>
+      <button id="btnSair" style="background:#d93025;padding:4px 10px;font-size:12px;border-radius:6px;border:none;color:#fff;cursor:pointer;">Sair</button>
+    </div>
+    <div class="visitantes" title="Visitantes no site">
+      <span class="bolinha"></span>
+      <span id="contadorVisitantes">0</span> visitantes
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- MENSAGEM DE BOAS-VINDAS ANIMADA -->
+  <div class="boas-vindas">
+    <h2>👋 Bem-vindo ao Marketplace!</h2>
+    <p>Encontre os melhores anúncios ou publique o seu. Boas compras!</p>
+  </div>
+
+  <!-- Busca e filtro por preço -->
+  <div class="barra-busca">
+    <input type="text" id="buscaTexto" placeholder="🔎 Buscar por título ou descrição...">
+    <input type="number" id="filtroPrecoMin" placeholder="Preço mín (R$)" min="0" step="0.01">
+    <input type="number" id="filtroPrecoMax" placeholder="Preço máx (R$)" min="0" step="0.01">
+  </div>
+
+  <!-- Formulário de login / cadastro -->
+  <div class="form-login" id="formLogin">
+    <h2 id="loginTitulo">Entrar</h2>
+    <input type="email" id="loginEmail" placeholder="E-mail">
+    <input type="password" id="loginSenha" placeholder="Senha">
+    <button id="btnFazerLogin">Entrar</button>
+    <button id="btnAlternarCadastro" class="link-esqueci" style="margin-left:12px;">Criar conta</button>
+    <br>
+    <button id="btnEsqueciSenha" class="link-esqueci">Esqueci a senha</button>
+  </div>
+
+  <!-- Formulário de novo anúncio -->
+  <div class="form-anuncio" id="formAnuncio">
+    <h2>Cadastrar novo anúncio</h2>
+    <input type="text" id="novoTitulo" placeholder="Título do anúncio">
+    <textarea id="novaDescricao" placeholder="Descrição do produto"></textarea>
+    <input type="number" id="novoPreco" placeholder="Preço (R$)" step="0.01">
+    <input type="url" id="novoLink" placeholder="Link do anúncio (URL de origem)">
+    <input type="url" id="novaImagem" placeholder="URL da imagem principal (opcional)">
+    <div id="previewNovaImagem" style="margin:-6px 0 12px;"></div>
+
+    <div class="imagens-extras" id="imagensExtrasNovo"></div>
+    <button class="btn-add-img" id="addImagemNovo">+ Adicionar outra imagem (link)</button>
+
+    <button id="salvarNovo">Publicar Anúncio</button>
+  </div>
+
+  <!-- Grid de anúncios -->
+  <div class="grid" id="gridAnuncios"></div>
+  <div class="empty-msg" id="emptyMsg" style="display:none;">Nenhum anúncio encontrado.</div>
+</div>
+
+<!-- Modal de edição -->
+<div class="modal-overlay" id="modalEdicao">
+  <div class="modal">
+    <h2>Editar anúncio</h2>
+    <input type="text" id="editTitulo" placeholder="Título">
+    <textarea id="editDescricao" placeholder="Descrição"></textarea>
+    <input type="number" id="editPreco" placeholder="Preço (R$)" step="0.01">
+    <input type="url" id="editLink" placeholder="Link do anúncio (URL de origem)">
+    <input type="url" id="editImagem" placeholder="URL da imagem principal (opcional)">
+    <div id="previewEditImagem" style="margin:-6px 0 12px;"></div>
+
+    <div class="imagens-extras" id="imagensExtrasEdit"></div>
+    <button class="btn-add-img" id="addImagemEdit">+ Adicionar outra imagem (link)</button>
+
+    <div class="modal-actions">
+      <button class="btn-cancelar" id="cancelarEdicao">Cancelar</button>
+      <button class="btn-salvar" id="salvarEdicao">Salvar alterações</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de confirmação (editar / remover) -->
+<div class="modal-overlay" id="modalConfirm">
+  <div class="modal modal-confirm">
+    <h2 id="confirmTitulo">Confirmar</h2>
+    <p id="confirmTexto"></p>
+    <div class="modal-actions">
+      <button class="btn-cancelar" id="confirmCancelar">Cancelar</button>
+      <button class="btn-confirmar-remover" id="confirmOk">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   TOASTS
+   ============================================================ */
+function mostrarToast(mensagem, tipo = '') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + tipo;
+  toast.textContent = mensagem;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 3200);
+}
+
+/* ============================================================
+   ESTADO DE LOGIN (com persistência)
+   ============================================================ */
+let usuarioLogado = false;
+let usuarioNome = 'Usuário';
+let usuarioGenero = '';
+let usuarioIdade = '';
+let usuarioEmail = '';
+
+function aplicarEstadoLogin() {
+  const elementos = document.querySelectorAll('.somente-logado');
+  elementos.forEach(el => {
+    if (usuarioLogado) el.classList.add('visivel');
+    else el.classList.remove('visivel');
+  });
+
+  const info = document.getElementById('usuarioInfo');
+  if (usuarioLogado) {
+    info.classList.add('visivel');
+    document.getElementById('usuarioNome').textContent = usuarioNome;
+  } else {
+    info.classList.remove('visivel');
+  }
+
+  if (!usuarioLogado && filtroAtual === 'meus') {
+    filtroAtual = 'todos';
+    document.getElementById('btnTodos').classList.add('active');
+    document.getElementById('btnMeus').classList.remove('active');
+    document.getElementById('formAnuncio').classList.remove('visible');
+  }
+
+  renderizar();
+}
+
+/* Salvar/restaurar sessão */
+const SESSAO_KEY = 'marketplace_sessao_v1';
+
+function salvarSessao() {
+  if (usuarioLogado) {
+    localStorage.setItem(SESSAO_KEY, JSON.stringify({
+      nome: usuarioNome,
+      genero: usuarioGenero,
+      idade: usuarioIdade,
+      email: usuarioEmail
+    }));
+  } else {
+    localStorage.removeItem(SESSAO_KEY);
+  }
+}
+
+function restaurarSessao() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SESSAO_KEY) || 'null');
+    if (s && s.nome) {
+      usuarioLogado = true;
+      usuarioNome = s.nome;
+      usuarioGenero = s.genero || '';
+      usuarioIdade = s.idade || '';
+      usuarioEmail = s.email || '';
+    }
+  } catch (e) { /* ignora */ }
+}
+
+/* Logout */
+document.getElementById('btnSair').addEventListener('click', () => {
+  usuarioLogado = false;
+  usuarioNome = 'Usuário';
+  usuarioGenero = '';
+  usuarioIdade = '';
+  usuarioEmail = '';
+  salvarSessao();
+  aplicarEstadoLogin();
+  mostrarToast('Você saiu da conta.', 'sucesso');
+});
+
+/* ============================================================
+   PORTAL DE LOGIN + CAPTCHA ANIMADO + GÊNERO/IDADE
+   ============================================================ */
+let captchaResultado = 0;
+let generoSelecionado = '';
+
+document.querySelectorAll('#portalGenero button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#portalGenero button').forEach(b => b.classList.remove('selecionado'));
+    btn.classList.add('selecionado');
+    generoSelecionado = btn.dataset.genero;
+  });
+});
+
+function gerarCaptcha() {
+  const a = Math.floor(Math.random() * 9) + 1;
+  const b = Math.floor(Math.random() * 9) + 1;
+  const op = Math.random() < 0.5 ? '+' : '-';
+  if (op === '+') {
+    captchaResultado = a + b;
+    renderCaptcha(a, b, '+');
+  } else {
+    const maior = Math.max(a, b), menor = Math.min(a, b);
+    captchaResultado = maior - menor;
+    renderCaptcha(maior, menor, '-');
+  }
+}
+
+function renderCaptcha(a, b, op) {
+  const caixa = document.getElementById('captchaCaixa');
+  caixa.innerHTML =
+    `<span class="num">${a}</span> <span class="num">${op}</span> <span class="num">${b}</span> <span class="num">= ?</span>`;
+  document.getElementById('captchaResposta').value = '';
+}
+
+document.getElementById('captchaRefresh').addEventListener('click', gerarCaptcha);
+
+document.getElementById('btnPortalEntrar').addEventListener('click', () => {
+  const email = document.getElementById('portalEmail').value.trim();
+  const senha = document.getElementById('portalSenha').value;
+  const idade = document.getElementById('portalIdade').value.trim();
+  const resposta = parseInt(document.getElementById('captchaResposta').value, 10);
+  const erro = document.getElementById('erroCaptcha');
+
+  if (!email || !senha) {
+    erro.textContent = 'Preencha e-mail e senha.';
+    erro.classList.add('visible');
+    return;
+  }
+  if (!generoSelecionado) {
+    erro.textContent = 'Selecione o gênero.';
+    erro.classList.add('visible');
+    return;
+  }
+  if (!idade || isNaN(parseInt(idade, 10)) || parseInt(idade, 10) < 1) {
+    erro.textContent = 'Informe uma idade válida.';
+    erro.classList.add('visible');
+    return;
+  }
+  if (isNaN(resposta) || resposta !== captchaResultado) {
+    erro.textContent = 'Resposta do captcha incorreta. Tente novamente.';
+    erro.classList.add('visible');
+    gerarCaptcha();
+    return;
+  }
+  erro.classList.remove('visible');
+  document.getElementById('portalLogin').classList.remove('visible');
+
+  usuarioLogado = true;
+  usuarioEmail = email;
+  usuarioNome = email.split('@')[0] || 'Usuário';
+  usuarioGenero = generoSelecionado;
+  usuarioIdade = idade;
+  salvarSessao();
+  aplicarEstadoLogin();
+  mostrarToast('Bem-vindo, ' + usuarioNome + '!', 'sucesso');
+});
+
+document.getElementById('fecharPortal').addEventListener('click', () => {
+  document.getElementById('portalLogin').classList.remove('visible');
+});
+
+document.getElementById('btnLogin').addEventListener('click', () => {
+  document.getElementById('portalLogin').classList.add('visible');
+  document.getElementById('portalEmail').focus();
+});
+
+gerarCaptcha();
+
+/* ============================================================
+   CONTADOR DE VISITANTES
+   ============================================================ */
+function atualizarVisitantes() {
+  const KEY = 'marketplace_visitantes_v1';
+  let total = parseInt(localStorage.getItem(KEY) || '0', 10);
+  if (isNaN(total)) total = 0;
+
+  if (!sessionStorage.getItem('visitante_contado')) {
+    total += 1;
+    localStorage.setItem(KEY, String(total));
+    sessionStorage.setItem('visitante_contado', '1');
+  }
+
+  const exibido = total + Math.floor(Math.random() * 3);
+  document.getElementById('contadorVisitantes').textContent = exibido;
+}
+atualizarVisitantes();
+setInterval(atualizarVisitantes, 5000);
+
+/* ============================================================
+   ESTADO
+   ============================================================ */
+const STORAGE_KEY = 'marketplace_anuncios_v2';
+
+const anunciosIniciais = [
+  {
+    id: 1,
+    titulo: 'iPhone 13 128GB',
+    descricao: 'Seminovo, sem riscos, bateria 95%.',
+    preco: 3200,
+    link: 'https://www.apple.com/br/iphone-13/',
+    imagens: [
+      'https://picsum.photos/seed/iphone/400/300',
+      'https://picsum.photos/seed/iphone2/400/300',
+      'https://picsum.photos/seed/iphone3/400/300'
+    ]
+  },
+  {
+    id: 2,
+    titulo: 'Bicicleta Caloi Aro 29',
+    descricao: 'Pouco usada, revisada, freios a disco.',
+    preco: 1450,
+    link: 'https://www.caloi.com/',
+    imagens: [
+      'https://picsum.photos/seed/bike/400/300',
+      'https://picsum.photos/seed/bike2/400/300'
+    ]
+  },
+  {
+    id: 3,
+    titulo: 'Notebook Dell Inspiron',
+    descricao: 'i5, 8GB RAM, SSD 256GB, perfeito para estudo.',
+    preco: 2800,
+    link: 'https://www.dell.com/br',
+    imagens: [
+      'https://picsum.photos/seed/notebook/400/300'
+    ]
+  }
+];
+
+let anuncios = carregarAnuncios();
+let filtroAtual = 'todos';
+let idEditando = null;
+let confirmAcao = null;
+
+function carregarAnuncios() {
+  try {
+    const salvo = localStorage.getItem(STORAGE_KEY);
+    if (salvo) return JSON.parse(salvo);
+  } catch (e) { /* ignora */ }
+  return anunciosIniciais;
+}
+
+function salvarAnuncios() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(anuncios));
+  } catch (e) { /* ignora */ }
+}
+
+/* ============================================================
+   FAVORITOS
+   ============================================================ */
+const FAVORITOS_KEY = 'marketplace_favoritos_v1';
+
+function carregarFavoritos() {
+  try {
+    const salvo = localStorage.getItem(FAVORITOS_KEY);
+    if (salvo) return JSON.parse(salvo);
+  } catch (e) { /* ignora */ }
+  return [];
+}
+
+let favoritos = carregarFavoritos();
+
+function salvarFavoritos() {
+  try {
+    localStorage.setItem(FAVORITOS_KEY, JSON.stringify(favoritos));
+  } catch (e) { /* ignora */ }
+}
+
+function toggleFavorito(id) {
+  if (!usuarioLogado) {
+    mostrarToast('Faça login para favoritar anúncios.', 'erro');
+    return;
+  }
+  const idx = favoritos.indexOf(id);
+  if (idx >= 0) {
+    favoritos.splice(idx, 1);
+    mostrarToast('Removido dos favoritos.');
+  } else {
+    favoritos.push(id);
+    mostrarToast('Adicionado aos favoritos.', 'sucesso');
+  }
+  salvarFavoritos();
+  renderizar();
+}
+
+/* ============================================================
+   RENDERIZAÇÃO
+   ============================================================ */
+function renderizar() {
+  const grid = document.getElementById('gridAnuncios');
+  const emptyMsg = document.getElementById('emptyMsg');
+  grid.innerHTML = '';
+
+  const busca = (document.getElementById('buscaTexto')?.value || '').toLowerCase().trim();
+  const precoMin = parseFloat(document.getElementById('filtroPrecoMin')?.value);
+  const precoMax = parseFloat(document.getElementById('filtroPrecoMax')?.value);
+
+  let lista = filtroAtual === 'meus'
+    ? anuncios.filter(a => a.meu === true)
+    : anuncios;
+
+  if (busca) {
+    lista = lista.filter(a =>
+      (a.titulo || '').toLowerCase().includes(busca) ||
+      (a.descricao || '').toLowerCase().includes(busca)
+    );
+  }
+  if (!isNaN(precoMin)) lista = lista.filter(a => Number(a.preco) >= precoMin);
+  if (!isNaN(precoMax)) lista = lista.filter(a => Number(a.preco) <= precoMax);
+
+  if (lista.length === 0) {
+    emptyMsg.style.display = 'block';
+    emptyMsg.textContent = filtroAtual === 'meus'
+      ? 'Você ainda não criou nenhum anúncio. Clique em "+ Novo Anúncio".'
+      : 'Nenhum anúncio encontrado.';
+    return;
+  }
+  emptyMsg.style.display = 'none';
+
+  lista.forEach(anuncio => {
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    const galeria = document.createElement('div');
+    galeria.className = 'galeria';
+
+    const imagens = (anuncio.imagens && anuncio.imagens.length)
+      ? anuncio.imagens
+      : ['https://picsum.photos/seed/placeholder/400/300'];
+
+    let indiceImg = 0;
+
+    const img = document.createElement('img');
+    img.alt = anuncio.titulo;
+    img.src = imagens[0];
+    img.onerror = () => { img.src = 'https://picsum.photos/seed/placeholder/400/300'; };
+
+    galeria.appendChild(img);
+
+    if (imagens.length > 1) {
+      const contador = document.createElement('span');
+      contador.className = 'contador';
+      contador.textContent = `1/${imagens.length}`;
+      galeria.appendChild(contador);
+
+      const btnPrev = document.createElement('button');
+      btnPrev.className = 'nav-img prev';
+      btnPrev.textContent = '‹';
+      btnPrev.addEventListener('click', () => {
+        indiceImg = (indiceImg - 1 + imagens.length) % imagens.length;
+        img.src = imagens[indiceImg];
+        contador.textContent = `${indiceImg + 1}/${imagens.length}`;
+      });
+
+      const btnNext = document.createElement('button');
+      btnNext.className = 'nav-img next';
+      btnNext.textContent = '›';
+      btnNext.addEventListener('click', () => {
+        indiceImg = (indiceImg + 1) % imagens.length;
+        img.src = imagens[indiceImg];
+        contador.textContent = `${indiceImg + 1}/${imagens.length}`;
+      });
+
+      galeria.appendChild(btnPrev);
+      galeria.appendChild(btnNext);
+    }
+
+    // Favorito
+    const btnFav = document.createElement('button');
+    btnFav.className = 'favorito' + (favoritos.includes(anuncio.id) ? ' ativo' : '');
+    btnFav.textContent = favoritos.includes(anuncio.id) ? '❤️' : '🤍';
+    btnFav.title = 'Favoritar';
+    btnFav.addEventListener('click', () => toggleFavorito(anuncio.id));
+    galeria.appendChild(btnFav);
+
+    const info = document.createElement('div');
+    info.className = 'info';
+
+    const h3 = document.createElement('h3');
+    h3.textContent = anuncio.titulo;
+
+    const desc = document.createElement('p');
+    desc.className = 'desc';
+    desc.textContent = anuncio.descricao;
+
+    const preco = document.createElement('div');
+    preco.className = 'preco';
+    preco.textContent = 'R$ ' + Number(anuncio.preco).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+
+    const btnComprar = document.createElement('button');
+    btnComprar.className = 'btn-comprar';
+    btnComprar.textContent = 'Comprar';
+    btnComprar.addEventListener('click', () => abrirLink(anuncio.link));
+    actions.appendChild(btnComprar);
+
+    if (filtroAtual === 'meus' && usuarioLogado) {
+      const btnEditar = document.createElement('button');
+      btnEditar.className = 'btn-editar';
+      btnEditar.textContent = 'Editar';
+      btnEditar.addEventListener('click', () => pedirConfirmacaoEdicao(anuncio.id));
+
+      const btnRemover = document.createElement('button');
+      btnRemover.className = 'btn-remover';
+      btnRemover.textContent = 'Remover';
+      btnRemover.addEventListener('click', () => pedirConfirmacaoRemocao(anuncio.id));
+
+      actions.appendChild(btnEditar);
+      actions.appendChild(btnRemover);
+    }
+
+    info.appendChild(h3);
+    info.appendChild(desc);
+    info.appendChild(preco);
+    info.appendChild(actions);
+
+    card.appendChild(galeria);
+    card.appendChild(info);
+    grid.appendChild(card);
+  });
+}
+
+/* ============================================================
+   BOTÃO COMPRAR
+   ============================================================ */
+function abrirLink(url) {
+  if (!url || typeof url !== 'string' || url.trim() === '') {
+    alert('Este anúncio não possui um link de origem configurado.');
+    return;
+  }
+  let destino = url.trim();
+  if (!/^https?:\/\//i.test(destino)) destino = 'https://' + destino;
+
+  const novaAba = window.open(destino, '_blank', 'noopener,noreferrer');
+  if (!novaAba) {
+    const a = document.createElement('a');
+    a.href = destino;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+}
+
+/* ============================================================
+   CONFIRMAÇÃO GENÉRICA
+   ============================================================ */
+function abrirConfirmacao(titulo, texto, onOk) {
+  document.getElementById('confirmTitulo').textContent = titulo;
+  document.getElementById('confirmTexto').textContent = texto;
+  confirmAcao = onOk;
+  document.getElementById('modalConfirm').classList.add('visible');
+}
+
+function fecharConfirmacao() {
+  document.getElementById('modalConfirm').classList.remove('visible');
+  confirmAcao = null;
+}
+
+function pedirConfirmacaoEdicao(id) {
+  abrirConfirmacao(
+    'Editar anúncio',
+    'Deseja realmente editar este anúncio?',
+    () => { abrirEdicao(id); }
+  );
+}
+
+function pedirConfirmacaoRemocao(id) {
+  const anuncio = anuncios.find(a => a.id === id);
+  if (!anuncio) return;
+  abrirConfirmacao(
+    'Remover anúncio',
+    `Tem certeza que deseja remover "${anuncio.titulo}"? Esta ação não pode ser desfeita.`,
+    () => { removerAnuncio(id); }
+  );
+}
+
+/* ============================================================
+   PREVIEW DE IMAGEM
+   ============================================================ */
+function atualizarPreview(inputId, previewId) {
+  const input = document.getElementById(inputId);
+  const preview = document.getElementById(previewId);
+  if (!input || !preview) return;
+
+  const atualizar = () => {
+    const url = input.value.trim();
+    preview.innerHTML = '';
+    if (url) {
+      const im = document.createElement('img');
+      im.src = url;
+      im.style.cssText = 'width:100%;max-height:120px;object-fit:cover;border-radius:8px;border:1px solid #ddd;';
+      im.onerror = () => { preview.innerHTML = ''; };
+      preview.appendChild(im);
+    }
+  };
+  input.addEventListener('input', atualizar);
+  return atualizar;
+}
+
+const atualizarPreviewNova = atualizarPreview('novaImagem', 'previewNovaImagem');
+const atualizarPreviewEdit = atualizarPreview('editImagem', 'previewEditImagem');
+
+/* ============================================================
+   CRIAR ANÚNCIO
+   ============================================================ */
+function criarLinhaImagem(containerId, valor = '') {
+  const container = document.getElementById(containerId);
+  const linha = document.createElement('div');
+  linha.className = 'linha-img';
+
+  const input = document.createElement('input');
+  input.type = 'url';
+  input.placeholder = 'URL da imagem (link)';
+  input.value = valor;
+
+  const btnRemover = document.createElement('button');
+  btnRemover.textContent = '✕';
+  btnRemover.addEventListener('click', () => linha.remove());
+
+  linha.appendChild(input);
+  linha.appendChild(btnRemover);
+  container.appendChild(linha);
+}
+
+function coletarImagens(containerId, principalId) {
+  const imgs = [];
+  const principal = document.getElementById(principalId).value.trim();
+  if (principal) imgs.push(principal);
+
+  document.querySelectorAll(`#${containerId} input`).forEach(inp => {
+    const v = inp.value.trim();
+    if (v) imgs.push(v);
+  });
+  return imgs;
+}
+
+function criarAnuncio() {
+  if (!usuarioLogado) {
+    alert('Faça login para publicar um anúncio.');
+    return;
+  }
+
+  const titulo = document.getElementById('novoTitulo').value.trim();
+  const descricao = document.getElementById('novaDescricao').value.trim();
+  const preco = parseFloat(document.getElementById('novoPreco').value);
+  const link = document.getElementById('novoLink').value.trim();
+  const imagens = coletarImagens('imagensExtrasNovo', 'novaImagem');
+
+  if (!titulo || !descricao || isNaN(preco) || !link) {
+    alert('Preencha título, descrição, preço e link do anúncio.');
+    return;
+  }
+
+  const novo = {
+    id: Date.now(),
+    titulo,
+    descricao,
+    preco,
+    link,
+    imagens: imagens.length ? imagens : ['https://picsum.photos/seed/' + Date.now() + '/400/300'],
+    meu: true
+  };
+
+  anuncios.unshift(novo);
+  salvarAnuncios();
+
+  document.getElementById('novoTitulo').value = '';
+  document.getElementById('novaDescricao').value = '';
+  document.getElementById('novoPreco').value = '';
+  document.getElementById('novoLink').value = '';
+  document.getElementById('novaImagem').value = '';
+  document.getElementById('imagensExtrasNovo').innerHTML = '';
+  document.getElementById('previewNovaImagem').innerHTML = '';
+
+  document.getElementById('formAnuncio').classList.remove('visible');
+  renderizar();
+  mostrarToast('Anúncio publicado com sucesso!', 'sucesso');
+}
+
+/* ============================================================
+   EDITAR ANÚNCIO
+   ============================================================ */
+function abrirEdicao(id) {
+  if (!usuarioLogado) {
+    alert('Faça login para editar um anúncio.');
+    return;
+  }
+
+  const anuncio = anuncios.find(a => a.id === id);
+  if (!anuncio) return;
+
+  idEditando = id;
+  document.getElementById('editTitulo').value = anuncio.titulo;
+  document.getElementById('editDescricao').value = anuncio.descricao;
+  document.getElementById('editPreco').value = anuncio.preco;
+  document.getElementById('editLink').value = anuncio.link;
+
+  const imgs = anuncio.imagens || [];
+  document.getElementById('editImagem').value = imgs[0] || '';
+  if (atualizarPreviewEdit) atualizarPreviewEdit();
+  document.getElementById('imagensExtrasEdit').innerHTML = '';
+  imgs.slice(1).forEach(url => criarLinhaImagem('imagensExtrasEdit', url));
+
+  document.getElementById('modalEdicao').classList.add('visible');
+}
+
+function salvarEdicao() {
+  if (!usuarioLogado) {
+    alert('Faça login para editar um anúncio.');
+    return;
+  }
+
+  const anuncio = anuncios.find(a => a.id === idEditando);
+  if (!anuncio) return;
+
+  const titulo = document.getElementById('editTitulo').value.trim();
+  const descricao = document.getElementById('editDescricao').value.trim();
+  const preco = parseFloat(document.getElementById('editPreco').value);
+  const link = document.getElementById('editLink').value.trim();
+  const imagens = coletarImagens('imagensExtrasEdit', 'editImagem');
+
+  if (!titulo || !descricao || isNaN(preco) || !link) {
+    alert('Preencha título, descrição, preço e link do anúncio.');
+    return;
+  }
+
+  anuncio.titulo = titulo;
+  anuncio.descricao = descricao;
+  anuncio.preco = preco;
+  anuncio.link = link;
+  if (imagens.length) anuncio.imagens = imagens;
+
+  salvarAnuncios();
+  fecharModalEdicao();
+  renderizar();
+  mostrarToast('Anúncio atualizado!', 'sucesso');
+}
+
+function fecharModalEdicao() {
+  document.getElementById('modalEdicao').classList.remove('visible');
+  idEditando = null;
+}
+
+/* ============================================================
+   REMOVER ANÚNCIO
+   ============================================================ */
+function removerAnuncio(id) {
+  if (!usuarioLogado) {
+    alert('Faça login para remover um anúncio.');
+    return;
+  }
+  anuncios = anuncios.filter(a => a.id !== id);
+  salvarAnuncios();
+  renderizar();
+  mostrarToast('Anúncio removido.', 'sucesso');
+}
+
+/* ============================================================
+   LOGIN / ESQUECI A SENHA
+   ============================================================ */
+let modoLogin = 'login';
+
+document.getElementById('btnAlternarCadastro').addEventListener('click', () => {
+  modoLogin = modoLogin === 'login' ? 'cadastro' : 'login';
+  document.getElementById('loginTitulo').textContent =
+    modoLogin === 'cadastro' ? 'Criar conta' : 'Entrar';
+  document.getElementById('btnFazerLogin').textContent =
+    modoLogin === 'cadastro' ? 'Cadastrar' : 'Entrar';
+  document.getElementById('btnAlternarCadastro').textContent =
+    modoLogin === 'cadastro' ? 'Já tenho conta' : 'Criar conta';
+});
+
+document.getElementById('btnFazerLogin').addEventListener('click', () => {
+  const email = document.getElementById('loginEmail').value.trim();
+  const senha = document.getElementById('loginSenha').value;
+  if (!email || !senha) {
+    alert('Preencha e-mail e senha.');
+    return;
+  }
+  alert(modoLogin === 'cadastro'
+    ? 'Conta criada com sucesso (simulação).'
+    : 'Login realizado com sucesso (simulação).');
+  document.getElementById('formLogin').classList.remove('visible');
+
+  usuarioLogado = true;
+  usuarioEmail = email;
+  usuarioNome = email.split('@')[0] || 'Usuário';
+  salvarSessao();
+  aplicarEstadoLogin();
+  mostrarToast('Bem-vindo, ' + usuarioNome + '!', 'sucesso');
+});
+
+document.getElementById('btnEsqueciSenha').addEventListener('click', () => {
+  const email = prompt('Digite o e-mail cadastrado para recuperar a senha:');
+  if (email === null) return;
+  if (!email.trim()) {
+    alert('Informe um e-mail válido.');
+    return;
+  }
+  alert(`Se existir uma conta para "${email.trim()}", enviaremos um link de redefinição de senha para o seu e-mail.`);
+});
+
+/* ============================================================
+   NAVEGAÇÃO / EVENTOS
+   ============================================================ */
+document.getElementById('btnTodos').addEventListener('click', () => {
+  filtroAtual = 'todos';
+  document.getElementById('btnTodos').classList.add('active');
+  document.getElementById('btnMeus').classList.remove('active');
+  document.getElementById('formAnuncio').classList.remove('visible');
+  renderizar();
+});
+
+document.getElementById('btnMeus').addEventListener('click', () => {
+  if (!usuarioLogado) {
+    alert('Faça login para ver "Meus Anúncios".');
+    return;
+  }
+  filtroAtual = 'meus';
+  document.getElementById('btnMeus').classList.add('active');
+  document.getElementById('btnTodos').classList.remove('active');
+  document.getElementById('formAnuncio').classList.remove('visible');
+  renderizar();
+});
+
+document.getElementById('btnNovo').addEventListener('click', () => {
+  if (!usuarioLogado) {
+    alert('Faça login para criar um anúncio.');
+    return;
+  }
+  const form = document.getElementById('formAnuncio');
+  form.classList.toggle('visible');
+  if (form.classList.contains('visible')) {
+    document.getElementById('novoTitulo').focus();
+  }
+});
+
+document.getElementById('salvarNovo').addEventListener('click', criarAnuncio);
+document.getElementById('salvarEdicao').addEventListener('click', salvarEdicao);
+document.getElementById('cancelarEdicao').addEventListener('click', fecharModalEdicao);
+
+document.getElementById('addImagemNovo').addEventListener('click', () => criarLinhaImagem('imagensExtrasNovo'));
+document.getElementById('addImagemEdit').addEventListener('click', () => criarLinhaImagem('imagensExtrasEdit'));
+
+document.getElementById('modalEdicao').addEventListener('click', (e) => {
+  if (e.target.id === 'modalEdicao') fecharModalEdicao();
+});
+
+document.getElementById('modalConfirm').addEventListener('click', (e) => {
+  if (e.target.id === 'modalConfirm') fecharConfirmacao();
+});
+
+document.getElementById('confirmCancelar').addEventListener('click', fecharConfirmacao);
+document.getElementById('confirmOk').addEventListener('click', () => {
+  const acao = confirmAcao;
+  fecharConfirmacao();
+  if (typeof acao === 'function') acao();
+});
+
+// Busca e filtro
+['buscaTexto', 'filtroPrecoMin', 'filtroPrecoMax'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', renderizar);
+});
+
+// Restaura sessão e aplica estado
+restaurarSessao();
+aplicarEstadoLogin();
+renderizar();
+</script>
+</body>
+</html>
