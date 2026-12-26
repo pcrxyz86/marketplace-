@@ -216,6 +216,7 @@
   .btn-remover { background: #d93025; color: #fff; }
   .btn-vitrine { background: #0f3460; color: #fff; }
   .btn-share { background: #1da1f2; color: #fff; }
+  .btn-video { background: #e94560; color: #fff; }
   .card .actions button:hover { opacity: .85; }
 
   .empty-msg { text-align: center; color: #777; padding: 40px 0; font-size: 15px; }
@@ -1320,15 +1321,16 @@ function renderizar() {
       const nomes = { publicado: 'Publicado', revisao: 'Em Revisão', expirado: 'Expirado' };
       badge.textContent = nomes[anuncio.status] || 'Publicado';
       galeria.appendChild(badge);
-
-      const platBadge = document.createElement('span');
-      platBadge.className = 'plataforma-badge plat-' + anuncio.plataforma;
-      const platNomes = { shopee: 'Shopee', amazon: 'Amazon', mercadolivre: 'Mercado Livre', outra: 'Outra' };
-      let platTexto = platNomes[anuncio.plataforma] || 'Outra';
-      if (anuncio.plataforma === 'outra' && anuncio.outroSite) platTexto = anuncio.outroSite;
-      platBadge.textContent = platTexto;
-      galeria.appendChild(platBadge);
     }
+
+    // Badge de plataforma (origem) exibido para TODOS os anúncios
+    const platBadge = document.createElement('span');
+    platBadge.className = 'plataforma-badge plat-' + anuncio.plataforma;
+    const platNomes = { shopee: 'Shopee', amazon: 'Amazon', mercadolivre: 'Mercado Livre', outra: 'Outra' };
+    let platTexto = platNomes[anuncio.plataforma] || 'Outra';
+    if (anuncio.plataforma === 'outra' && anuncio.outroSite) platTexto = anuncio.outroSite;
+    platBadge.textContent = platTexto;
+    galeria.appendChild(platBadge);
 
     if (imagens.length > 1) {
       const contador = document.createElement('span');
@@ -1438,6 +1440,21 @@ function renderizar() {
       abrirLink(anuncio.link);
     });
     actions.appendChild(btnComprar);
+
+    // Botão de vídeo (exibido se o anúncio tiver vídeo)
+    if (anuncio.video) {
+      const embed = converterVideoEmbed(anuncio.video);
+      if (embed) {
+        const btnVideo = document.createElement('button');
+        btnVideo.className = 'btn-video';
+        btnVideo.textContent = '🎬 Ver vídeo';
+        btnVideo.title = 'Abrir vídeo do anúncio';
+        btnVideo.addEventListener('click', () => {
+          window.open(embed, '_blank', 'noopener,noreferrer');
+        });
+        actions.appendChild(btnVideo);
+      }
+    }
 
     const btnShare = document.createElement('button');
     btnShare.className = 'btn-share';
