@@ -77,11 +77,11 @@
     box-shadow: 0 2px 8px rgba(0,0,0,.08); margin-bottom: 20px;
     display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
   }
-  .barra-busca input {
+  .barra-busca input, .barra-busca select {
     padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px;
     font-size: 14px; flex: 1; min-width: 140px;
   }
-  .barra-busca input:focus { outline: none; border-color: #e94560; }
+  .barra-busca input:focus, .barra-busca select:focus { outline: none; border-color: #e94560; }
 
   .form-anuncio, .form-login {
     background: #fff; border-radius: 12px; padding: 20px;
@@ -220,6 +220,14 @@
   .card .actions button:hover { opacity: .85; }
 
   .empty-msg { text-align: center; color: #777; padding: 40px 0; font-size: 15px; }
+
+  .btn-load-more {
+    display: block; margin: 24px auto 0; background: #1a1a2e; color: #fff;
+    border: none; padding: 12px 28px; border-radius: 10px; cursor: pointer;
+    font-size: 14px; font-weight: 600; transition: opacity .2s;
+  }
+  .btn-load-more:hover { opacity: .85; }
+  .btn-load-more:disabled { opacity: .5; cursor: not-allowed; }
 
   .modal-overlay {
     position: fixed; inset: 0; background: rgba(0,0,0,.5);
@@ -529,6 +537,20 @@
     <input type="text" id="buscaTexto" placeholder="🔎 Buscar por título ou descrição...">
     <input type="number" id="filtroPrecoMin" placeholder="Preço mín (R$)" min="0" step="0.01">
     <input type="number" id="filtroPrecoMax" placeholder="Preço máx (R$)" min="0" step="0.01">
+    <select id="filtroPlataforma">
+      <option value="">Todas as plataformas</option>
+      <option value="shopee">Shopee</option>
+      <option value="amazon">Amazon</option>
+      <option value="mercadolivre">Mercado Livre</option>
+      <option value="outra">Outra</option>
+    </select>
+    <select id="ordenacao">
+      <option value="recentes">Mais recentes</option>
+      <option value="preco-asc">Preço: menor primeiro</option>
+      <option value="preco-desc">Preço: maior primeiro</option>
+      <option value="visualizados">Mais visualizados</option>
+      <option value="clicados">Mais clicados</option>
+    </select>
   </div>
 
   <div class="subtabs" id="subtabsMeus" style="display:none;">
@@ -586,6 +608,7 @@
 
   <div class="grid" id="gridAnuncios"></div>
   <div class="empty-msg" id="emptyMsg" style="display:none;">Nenhum anúncio encontrado.</div>
+  <button class="btn-load-more" id="btnLoadMore" style="display:none;">Carregar mais</button>
 </div>
 
 <div class="modal-overlay" id="modalEdicao">
@@ -705,6 +728,12 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const anunciosRef = collection(db, "anuncios");
 const visitantesRef = collection(db, "visitantes");
+const usuariosRef = collection(db, "usuarios");
+
+/* ============================================================
+   CONFIGURAÇÃO DE LIMITE POR USUÁRIO
+   ============================================================ */
+const LIMITE_ANUNCIOS_POR_USUARIO = 50;
 
 /* ============================================================
    TOASTS
@@ -755,12 +784,25 @@ function aplicarEstadoLogin() {
   renderizar();
 }
 
-onAuthStateChanged(auth, (user) => {
+async function garantirDocUsuario(uid) {
+  try {
+    const ref = doc(db, 'usuarios', uid);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      await setDoc(ref, { totalAnuncios: 0 });
+    }
+  } catch (e) {
+    console.warn('Erro ao garantir doc do usuário:', e);
+  }
+}
+
+onAuthStateChanged(auth, async (user) => {
   if (user) {
     usuarioLogado = true;
     usuarioUid = user.uid;
     usuarioEmail = user.email || '';
     usuarioNome = usuarioEmail.split('@')[0] || 'Usuário';
+    await garantirDocUsuario(user.uid);
   } else {
     usuarioLogado = false;
     usuarioUid = '';
@@ -894,6 +936,7 @@ document.getElementById('btnPortalEntrar').addEventListener('click', async () =>
       cred = await signInWithEmailAndPassword(auth, email, senha);
       mostrarToast('Login realizado com sucesso!', 'sucesso');
     }
+    await garantirDocUsuario(cred.user.uid);
     document.getElementById('portalLogin').classList.remove('visible');
   } catch (e) {
     console.error(e);
@@ -1022,6 +1065,12 @@ let filtroAtual = 'todos';
 let subtabMeus = 'publicado';
 let idEditando = null;
 let confirmAcao = null;
+
+/* ============================================================
+   PAGINAÇÃO — 10 POR VEZ
+   ============================================================ */
+const ITENS_POR_PAGINA = 10;
+let itensVisiveis = ITENS_POR_PAGINA;
 
 const q = query(anunciosRef, orderBy('criadoEm', 'desc'));
 onSnapshot(q, (snapshot) => {
@@ -1243,6 +1292,7 @@ function renderizar() {
   const grid = document.getElementById('gridAnuncios');
   const emptyMsg = document.getElementById('emptyMsg');
   const subtabs = document.getElementById('subtabsMeus');
+  const btnLoadMore = document.getElementById('btnLoadMore');
   grid.innerHTML = '';
 
   subtabs.style.display = (filtroAtual === 'meus' && usuarioLogado) ? 'flex' : 'none';
@@ -1250,6 +1300,8 @@ function renderizar() {
   const busca = (document.getElementById('buscaTexto')?.value || '').toLowerCase().trim();
   const precoMin = parseFloat(document.getElementById('filtroPrecoMin')?.value);
   const precoMax = parseFloat(document.getElementById('filtroPrecoMax')?.value);
+  const filtroPlataforma = document.getElementById('filtroPlataforma')?.value || '';
+  const ordenacao = document.getElementById('ordenacao')?.value || 'recentes';
 
   let lista = anuncios;
 
@@ -1257,6 +1309,7 @@ function renderizar() {
     if (!usuarioLogado) {
       emptyMsg.style.display = 'block';
       emptyMsg.textContent = 'Faça login para ver seus anúncios.';
+      btnLoadMore.style.display = 'none';
       return;
     }
     lista = lista.filter(a => a.meu === true && a.status === subtabMeus);
@@ -1264,6 +1317,7 @@ function renderizar() {
     if (!usuarioLogado) {
       emptyMsg.style.display = 'block';
       emptyMsg.textContent = 'Faça login para ver seus favoritos.';
+      btnLoadMore.style.display = 'none';
       return;
     }
     lista = lista.filter(a => favoritos.includes(a.id));
@@ -1279,6 +1333,19 @@ function renderizar() {
   }
   if (!isNaN(precoMin)) lista = lista.filter(a => Number(a.preco) >= precoMin);
   if (!isNaN(precoMax)) lista = lista.filter(a => Number(a.preco) <= precoMax);
+  if (filtroPlataforma) lista = lista.filter(a => a.plataforma === filtroPlataforma);
+
+  // Ordenação
+  if (ordenacao === 'preco-asc') {
+    lista = [...lista].sort((a, b) => a.preco - b.preco);
+  } else if (ordenacao === 'preco-desc') {
+    lista = [...lista].sort((a, b) => b.preco - a.preco);
+  } else if (ordenacao === 'visualizados') {
+    lista = [...lista].sort((a, b) => b.visualizacoes - a.visualizacoes);
+  } else if (ordenacao === 'clicados') {
+    lista = [...lista].sort((a, b) => b.cliquesCompra - a.cliquesCompra);
+  }
+  // 'recentes' já vem ordenado por criadoEm desc do snapshot
 
   if (lista.length === 0) {
     emptyMsg.style.display = 'block';
@@ -1290,11 +1357,16 @@ function renderizar() {
     } else {
       emptyMsg.textContent = 'Nenhum anúncio encontrado na vitrine pública.';
     }
+    btnLoadMore.style.display = 'none';
     return;
   }
   emptyMsg.style.display = 'none';
 
-  lista.forEach(anuncio => {
+  // Paginação
+  const listaPaginada = lista.slice(0, itensVisiveis);
+  const temMais = lista.length > itensVisiveis;
+
+  listaPaginada.forEach(anuncio => {
     const card = document.createElement('div');
     card.className = 'card';
 
@@ -1323,7 +1395,6 @@ function renderizar() {
       galeria.appendChild(badge);
     }
 
-    // Badge de plataforma (origem) exibido para TODOS os anúncios
     const platBadge = document.createElement('span');
     platBadge.className = 'plataforma-badge plat-' + anuncio.plataforma;
     const platNomes = { shopee: 'Shopee', amazon: 'Amazon', mercadolivre: 'Mercado Livre', outra: 'Outra' };
@@ -1441,7 +1512,6 @@ function renderizar() {
     });
     actions.appendChild(btnComprar);
 
-    // Botão de vídeo (exibido se o anúncio tiver vídeo)
     if (anuncio.video) {
       const embed = converterVideoEmbed(anuncio.video);
       if (embed) {
@@ -1496,7 +1566,19 @@ function renderizar() {
       registrarVisualizacao(anuncio.id);
     }
   });
+
+  if (temMais) {
+    btnLoadMore.style.display = 'block';
+    btnLoadMore.textContent = `Carregar mais (${lista.length - itensVisiveis} restantes)`;
+  } else {
+    btnLoadMore.style.display = 'none';
+  }
 }
+
+document.getElementById('btnLoadMore').addEventListener('click', () => {
+  itensVisiveis += ITENS_POR_PAGINA;
+  renderizar();
+});
 
 /* ============================================================
    MARCAR/DESMARCAR VITRINE
@@ -1674,6 +1756,19 @@ async function criarAnuncio() {
     return;
   }
 
+  // Verifica limite de anúncios por usuário
+  try {
+    const userRef = doc(db, 'usuarios', usuarioUid);
+    const userSnap = await getDoc(userRef);
+    const totalAtual = userSnap.exists() ? (Number(userSnap.data().totalAnuncios) || 0) : 0;
+    if (totalAtual >= LIMITE_ANUNCIOS_POR_USUARIO) {
+      alert(`Você atingiu o limite de ${LIMITE_ANUNCIOS_POR_USUARIO} anúncios. Remova algum para criar novo.`);
+      return;
+    }
+  } catch (e) {
+    console.warn('Erro ao verificar limite:', e);
+  }
+
   const titulo = document.getElementById('novoTitulo').value.trim();
   const descricao = document.getElementById('novaDescricao').value.trim();
   const preco = parseFloat(document.getElementById('novoPreco').value);
@@ -1719,6 +1814,16 @@ async function criarAnuncio() {
       uid: usuarioUid,
       criadoEm: serverTimestamp()
     });
+
+    // Incrementa contador de anúncios do usuário
+    try {
+      const userRef = doc(db, 'usuarios', usuarioUid);
+      const userSnap = await getDoc(userRef);
+      const totalAtual = userSnap.exists() ? (Number(userSnap.data().totalAnuncios) || 0) : 0;
+      await setDoc(userRef, { totalAnuncios: totalAtual + 1 }, { merge: true });
+    } catch (e) {
+      console.warn('Erro ao atualizar contador de anúncios:', e);
+    }
 
     document.getElementById('novoTitulo').value = '';
     document.getElementById('novaDescricao').value = '';
@@ -1871,6 +1976,17 @@ async function removerAnuncio(id) {
   }
   try {
     await deleteDoc(doc(db, 'anuncios', id));
+
+    // Decrementa contador de anúncios do usuário
+    try {
+      const userRef = doc(db, 'usuarios', usuarioUid);
+      const userSnap = await getDoc(userRef);
+      const totalAtual = userSnap.exists() ? (Number(userSnap.data().totalAnuncios) || 0) : 0;
+      await setDoc(userRef, { totalAnuncios: Math.max(0, totalAtual - 1) }, { merge: true });
+    } catch (e) {
+      console.warn('Erro ao atualizar contador de anúncios:', e);
+    }
+
     mostrarToast('Anúncio removido.', 'sucesso');
   } catch (e) {
     console.error(e);
@@ -1907,7 +2023,8 @@ document.getElementById('btnFazerLogin').addEventListener('click', async () => {
 
   try {
     if (modoLogin === 'cadastro') {
-      await createUserWithEmailAndPassword(auth, email, senha);
+      const cred = await createUserWithEmailAndPassword(auth, email, senha);
+      await garantirDocUsuario(cred.user.uid);
       mostrarToast('Conta criada com sucesso!', 'sucesso');
     } else {
       await signInWithEmailAndPassword(auth, email, senha);
@@ -1941,6 +2058,7 @@ document.getElementById('btnEsqueciSenha').addEventListener('click', async () =>
    ============================================================ */
 document.getElementById('btnTodos').addEventListener('click', () => {
   filtroAtual = 'todos';
+  itensVisiveis = ITENS_POR_PAGINA;
   document.getElementById('btnTodos').classList.add('active');
   document.getElementById('btnMeus').classList.remove('active');
   document.getElementById('btnFavoritos').classList.remove('active');
@@ -1956,6 +2074,7 @@ document.getElementById('btnMeus').addEventListener('click', () => {
   }
   filtroAtual = 'meus';
   subtabMeus = 'publicado';
+  itensVisiveis = ITENS_POR_PAGINA;
   document.getElementById('btnMeus').classList.add('active');
   document.getElementById('btnTodos').classList.remove('active');
   document.getElementById('btnFavoritos').classList.remove('active');
@@ -1972,6 +2091,7 @@ document.getElementById('btnFavoritos').addEventListener('click', () => {
     return;
   }
   filtroAtual = 'favoritos';
+  itensVisiveis = ITENS_POR_PAGINA;
   document.getElementById('btnFavoritos').classList.add('active');
   document.getElementById('btnTodos').classList.remove('active');
   document.getElementById('btnMeus').classList.remove('active');
@@ -1983,6 +2103,7 @@ document.getElementById('btnFavoritos').addEventListener('click', () => {
 document.querySelectorAll('#subtabsMeus button').forEach(btn => {
   btn.addEventListener('click', () => {
     subtabMeus = btn.dataset.subtab;
+    itensVisiveis = ITENS_POR_PAGINA;
     document.querySelectorAll('#subtabsMeus button').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     renderizar();
@@ -2025,7 +2146,20 @@ document.getElementById('confirmOk').addEventListener('click', () => {
 
 ['buscaTexto', 'filtroPrecoMin', 'filtroPrecoMax'].forEach(id => {
   const el = document.getElementById(id);
-  if (el) el.addEventListener('input', renderizar);
+  if (el) el.addEventListener('input', () => {
+    itensVisiveis = ITENS_POR_PAGINA;
+    renderizar();
+  });
+});
+
+document.getElementById('filtroPlataforma').addEventListener('change', () => {
+  itensVisiveis = ITENS_POR_PAGINA;
+  renderizar();
+});
+
+document.getElementById('ordenacao').addEventListener('change', () => {
+  itensVisiveis = ITENS_POR_PAGINA;
+  renderizar();
 });
 
 /* ============================================================
