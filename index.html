@@ -191,6 +191,13 @@
   .card .info { padding: 14px; flex: 1; display: flex; flex-direction: column; }
   .card h3 { font-size: 16px; margin-bottom: 6px; }
   .card p.desc { font-size: 13px; color: #555; margin-bottom: 10px; flex: 1; }
+  .card .desc-wrap { flex: 1; }
+  .card .desc-wrap p.desc { margin-bottom: 4px; }
+  .card .desc-toggle {
+    background: none; border: none; color: #e94560; font-size: 12px;
+    cursor: pointer; padding: 0; margin-bottom: 10px; text-decoration: underline;
+    align-self: flex-start;
+  }
   .card .preco { font-size: 18px; font-weight: 700; color: #e94560; margin-bottom: 10px; }
 
   .card .metricas {
@@ -389,7 +396,6 @@
     width: 100%; max-height: 140px; border-radius: 8px; border: 1px solid #ddd;
   }
 
-  /* Visualizador de imagem em tela cheia */
   .lightbox-overlay {
     position: fixed; inset: 0; background: rgba(0,0,0,.92);
     display: none; align-items: center; justify-content: center;
@@ -409,7 +415,6 @@
   }
   .lightbox-overlay .lightbox-close:hover { background: rgba(255,255,255,.3); }
 
-  /* Menu de compartilhamento */
   .share-menu-overlay {
     position: fixed; inset: 0; background: rgba(0,0,0,.5);
     display: none; align-items: center; justify-content: center;
@@ -568,6 +573,7 @@
       <option value="mercadolivre">Mercado Livre</option>
       <option value="outra">Outra plataforma</option>
     </select>
+    <input type="text" id="novoOutroSite" placeholder="Nome do site (se outra plataforma)" style="display:none;">
 
     <label style="display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:14px;">
       <input type="checkbox" id="novoExibirVitrine" checked style="width:auto;margin:0;">
@@ -609,6 +615,7 @@
       <option value="mercadolivre">Mercado Livre</option>
       <option value="outra">Outra plataforma</option>
     </select>
+    <input type="text" id="editOutroSite" placeholder="Nome do site (se outra plataforma)" style="display:none;">
 
     <label style="display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:14px;">
       <input type="checkbox" id="editExibirVitrine" style="width:auto;margin:0;">
@@ -646,13 +653,11 @@
   </div>
 </div>
 
-<!-- Visualizador de imagem em tela cheia -->
 <div class="lightbox-overlay" id="lightboxOverlay">
   <button class="lightbox-close" id="lightboxClose" title="Fechar">✕</button>
   <img id="lightboxImg" src="" alt="Visualização">
 </div>
 
-<!-- Menu de compartilhamento -->
 <div class="share-menu-overlay" id="shareMenuOverlay">
   <div class="share-menu">
     <h3>Compartilhar anúncio</h3>
@@ -1031,12 +1036,12 @@ onSnapshot(q, (snapshot) => {
       video: data.video || '',
       status: data.status || 'publicado',
       plataforma: data.plataforma || 'outra',
+      outroSite: data.outroSite || '',
       exibirNaVitrine: data.exibirNaVitrine === true,
       uid: data.uid || '',
       meu: data.uid === usuarioUid,
       visualizacoes: Number(data.visualizacoes) || 0,
-      cliquesCompra: Number(data.cliquesCompra) || 0,
-      favoritos: Number(data.favoritos) || 0
+      cliquesCompra: Number(data.cliquesCompra) || 0
     };
   });
   renderizar();
@@ -1070,30 +1075,21 @@ function salvarFavoritos() {
   } catch (e) { /* ignora */ }
 }
 
-async function toggleFavorito(id) {
+function toggleFavorito(id) {
   if (!usuarioLogado) {
     mostrarToast('Faça login para favoritar anúncios.', 'erro');
     return;
   }
   const idx = favoritos.indexOf(id);
-  const adicionando = idx < 0;
-  if (adicionando) {
-    favoritos.push(id);
-    mostrarToast('Adicionado aos favoritos.', 'sucesso');
-  } else {
+  if (idx >= 0) {
     favoritos.splice(idx, 1);
     mostrarToast('Removido dos favoritos.');
+  } else {
+    favoritos.push(id);
+    mostrarToast('Adicionado aos favoritos.', 'sucesso');
   }
   salvarFavoritos();
   renderizar();
-  // Atualiza o contador de favoritos no anúncio
-  try {
-    await updateDoc(doc(db, 'anuncios', id), {
-      favoritos: increment(adicionando ? 1 : -1)
-    });
-  } catch (e) {
-    console.warn('Não foi possível atualizar contador de favoritos:', e);
-  }
 }
 
 /* ============================================================
@@ -1220,7 +1216,6 @@ document.querySelectorAll('#shareMenuOverlay [data-share]').forEach(btn => {
         await navigator.clipboard.writeText(link);
         mostrarToast('Link copiado!', 'sucesso');
       } catch (e) {
-        // Fallback
         const ta = document.createElement('textarea');
         ta.value = link;
         document.body.appendChild(ta);
@@ -1329,7 +1324,9 @@ function renderizar() {
       const platBadge = document.createElement('span');
       platBadge.className = 'plataforma-badge plat-' + anuncio.plataforma;
       const platNomes = { shopee: 'Shopee', amazon: 'Amazon', mercadolivre: 'Mercado Livre', outra: 'Outra' };
-      platBadge.textContent = platNomes[anuncio.plataforma] || 'Outra';
+      let platTexto = platNomes[anuncio.plataforma] || 'Outra';
+      if (anuncio.plataforma === 'outra' && anuncio.outroSite) platTexto = anuncio.outroSite;
+      platBadge.textContent = platTexto;
       galeria.appendChild(platBadge);
     }
 
@@ -1374,19 +1371,38 @@ function renderizar() {
     const h3 = document.createElement('h3');
     h3.textContent = anuncio.titulo;
 
+    const descWrap = document.createElement('div');
+    descWrap.className = 'desc-wrap';
+
     const desc = document.createElement('p');
     desc.className = 'desc';
-    desc.textContent = anuncio.descricao;
+    const LIMITE_DESC = 120;
+    const textoCompleto = anuncio.descricao || '';
+    const ehLonga = textoCompleto.length > LIMITE_DESC;
+    desc.textContent = ehLonga ? textoCompleto.slice(0, LIMITE_DESC) + '...' : textoCompleto;
+    descWrap.appendChild(desc);
+
+    if (ehLonga) {
+      const btnToggle = document.createElement('button');
+      btnToggle.className = 'desc-toggle';
+      btnToggle.textContent = 'Ver mais';
+      let expandida = false;
+      btnToggle.addEventListener('click', () => {
+        expandida = !expandida;
+        desc.textContent = expandida ? textoCompleto : textoCompleto.slice(0, LIMITE_DESC) + '...';
+        btnToggle.textContent = expandida ? 'Ver menos' : 'Ver mais';
+      });
+      descWrap.appendChild(btnToggle);
+    }
 
     const preco = document.createElement('div');
     preco.className = 'preco';
     preco.textContent = 'R$ ' + Number(anuncio.preco).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
 
     info.appendChild(h3);
-    info.appendChild(desc);
+    info.appendChild(descWrap);
     info.appendChild(preco);
 
-    // Vídeo externo
     if (anuncio.video) {
       const embed = converterVideoEmbed(anuncio.video);
       if (embed) {
@@ -1407,8 +1423,7 @@ function renderizar() {
       metricas.className = 'metricas';
       metricas.innerHTML =
         `<span title="Visualizações">👁️ ${anuncio.visualizacoes}</span>` +
-        `<span title="Cliques no botão Comprar">🛒 ${anuncio.cliquesCompra}</span>` +
-        `<span title="Favoritos">❤️ ${anuncio.favoritos}</span>`;
+        `<span title="Cliques no botão Comprar">🛒 ${anuncio.cliquesCompra}</span>`;
       info.appendChild(metricas);
     }
 
@@ -1424,7 +1439,6 @@ function renderizar() {
     });
     actions.appendChild(btnComprar);
 
-    // Botão de compartilhar em TODOS os anúncios
     const btnShare = document.createElement('button');
     btnShare.className = 'btn-share';
     btnShare.textContent = '📤 Compartilhar';
@@ -1651,6 +1665,7 @@ async function criarAnuncio() {
   const video = document.getElementById('novoVideo').value.trim();
   const status = document.getElementById('novoStatus').value;
   const plataforma = document.getElementById('novoPlataforma').value;
+  const outroSite = document.getElementById('novoOutroSite').value.trim();
   const exibirNaVitrine = document.getElementById('novoExibirVitrine').checked;
 
   if (!titulo || !descricao || isNaN(preco) || !link) {
@@ -1680,10 +1695,10 @@ async function criarAnuncio() {
       video: video || '',
       status: ['publicado', 'revisao', 'expirado'].includes(status) ? status : 'publicado',
       plataforma: ['shopee', 'amazon', 'mercadolivre', 'outra'].includes(plataforma) ? plataforma : 'outra',
+      outroSite: plataforma === 'outra' ? outroSite : '',
       exibirNaVitrine: !!exibirNaVitrine,
       visualizacoes: 0,
       cliquesCompra: 0,
-      favoritos: 0,
       uid: usuarioUid,
       criadoEm: serverTimestamp()
     });
@@ -1699,6 +1714,8 @@ async function criarAnuncio() {
     document.getElementById('previewNovoVideo').innerHTML = '';
     document.getElementById('novoStatus').value = 'publicado';
     document.getElementById('novoPlataforma').value = 'shopee';
+    document.getElementById('novoOutroSite').value = '';
+    document.getElementById('novoOutroSite').style.display = 'none';
     document.getElementById('novoExibirVitrine').checked = true;
 
     document.getElementById('formAnuncio').classList.remove('visible');
@@ -1732,6 +1749,8 @@ function abrirEdicao(id) {
   document.getElementById('editLink').value = anuncio.link;
   document.getElementById('editStatus').value = anuncio.status || 'publicado';
   document.getElementById('editPlataforma').value = anuncio.plataforma || 'outra';
+  document.getElementById('editOutroSite').value = anuncio.outroSite || '';
+  document.getElementById('editOutroSite').style.display = anuncio.plataforma === 'outra' ? 'block' : 'none';
   document.getElementById('editExibirVitrine').checked = anuncio.exibirNaVitrine === true;
   document.getElementById('editVideo').value = anuncio.video || '';
 
@@ -1777,6 +1796,7 @@ async function salvarEdicao() {
   const video = document.getElementById('editVideo').value.trim();
   const status = document.getElementById('editStatus').value;
   const plataforma = document.getElementById('editPlataforma').value;
+  const outroSite = document.getElementById('editOutroSite').value.trim();
   const exibirNaVitrine = document.getElementById('editExibirVitrine').checked;
 
   if (!titulo || !descricao || isNaN(preco) || !link) {
@@ -1802,6 +1822,7 @@ async function salvarEdicao() {
       video: video || '',
       status: ['publicado', 'revisao', 'expirado'].includes(status) ? status : 'publicado',
       plataforma: ['shopee', 'amazon', 'mercadolivre', 'outra'].includes(plataforma) ? plataforma : 'outra',
+      outroSite: plataforma === 'outra' ? outroSite : '',
       exibirNaVitrine: !!exibirNaVitrine,
       atualizadoEm: serverTimestamp()
     });
@@ -1988,6 +2009,16 @@ document.getElementById('confirmOk').addEventListener('click', () => {
 ['buscaTexto', 'filtroPrecoMin', 'filtroPrecoMax'].forEach(id => {
   const el = document.getElementById(id);
   if (el) el.addEventListener('input', renderizar);
+});
+
+/* ============================================================
+   EVENTOS DOS CAMPOS "OUTRO SITE"
+   ============================================================ */
+document.getElementById('novoPlataforma').addEventListener('change', (e) => {
+  document.getElementById('novoOutroSite').style.display = e.target.value === 'outra' ? 'block' : 'none';
+});
+document.getElementById('editPlataforma').addEventListener('change', (e) => {
+  document.getElementById('editOutroSite').style.display = e.target.value === 'outra' ? 'block' : 'none';
 });
 </script>
 </body>
