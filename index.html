@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Marketplace - Anúncios</title>
+<title>MARKETPLACE TOP - Marketplace de Afiliados Multiplataforma</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
   body { background: #f4f5f7; color: #222; padding-bottom: 60px; }
@@ -13,7 +13,9 @@
     display: flex; align-items: center; justify-content: space-between;
     flex-wrap: wrap; gap: 12px;
   }
-  header h1 { font-size: 20px; }
+  header .brand { display: flex; flex-direction: column; }
+  header h1 { font-size: 22px; letter-spacing: 1px; }
+  header .subtitle { font-size: 12px; color: #b8b8d0; }
   .nav-buttons { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .nav-buttons button {
     background: #2e2e4d; color: #fff; border: none; padding: 10px 16px;
@@ -121,7 +123,6 @@
     border-radius: 8px; cursor: pointer; font-size: 13px; margin-bottom: 12px;
   }
 
-  /* Abas de "Meus Anúncios" */
   .subtabs {
     display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;
   }
@@ -174,6 +175,16 @@
   .status-revisao { background: #f4b400; color: #222; }
   .status-expirado { background: #d93025; }
 
+  .card .plataforma-badge {
+    position: absolute; bottom: 8px; left: 8px;
+    padding: 3px 8px; border-radius: 10px; font-size: 11px; font-weight: 700;
+    color: #fff; letter-spacing: .5px;
+  }
+  .plat-shopee { background: #ee4d2d; }
+  .plat-amazon { background: #232f3e; }
+  .plat-mercadolivre { background: #ffe600; color: #333; }
+  .plat-outra { background: #6c5ce7; }
+
   .card .info { padding: 14px; flex: 1; display: flex; flex-direction: column; }
   .card h3 { font-size: 16px; margin-bottom: 6px; }
   .card p.desc { font-size: 13px; color: #555; margin-bottom: 10px; flex: 1; }
@@ -193,6 +204,7 @@
   .btn-comprar { background: #0f9d58; color: #fff; }
   .btn-editar { background: #f4b400; color: #222; }
   .btn-remover { background: #d93025; color: #fff; }
+  .btn-vitrine { background: #0f3460; color: #fff; }
   .card .actions button:hover { opacity: .85; }
 
   .empty-msg { text-align: center; color: #777; padding: 40px 0; font-size: 15px; }
@@ -366,6 +378,13 @@
     to { opacity: 0; transform: translateX(30px); }
   }
 
+  .video-preview {
+    margin: -6px 0 12px;
+  }
+  .video-preview iframe {
+    width: 100%; max-height: 140px; border-radius: 8px; border: 1px solid #ddd;
+  }
+
   @media (max-width: 640px) {
     header { padding: 12px 16px; }
     header h1 { font-size: 18px; }
@@ -389,7 +408,7 @@
 <div class="portal-login" id="portalLogin">
   <div class="portal-box">
     <h2 id="portalTitulo">Entrar</h2>
-    <p class="subtitulo" id="portalSubtitulo">Entre para acessar os anúncios</p>
+    <p class="subtitulo" id="portalSubtitulo">Entre para acessar sua conta</p>
 
     <input type="email" id="portalEmail" placeholder="E-mail">
     <input type="password" id="portalSenha" placeholder="Senha">
@@ -417,9 +436,12 @@
 </div>
 
 <header>
-  <h1>🛒 Marketplace</h1>
+  <div class="brand">
+    <h1>MARKETPLACE TOP</h1>
+    <span class="subtitle">Marketplace de Afiliados Multiplataforma</span>
+  </div>
   <div class="nav-buttons">
-    <button id="btnTodos" class="active">Todos os Anúncios</button>
+    <button id="btnTodos" class="active">Vitrine Pública</button>
     <button id="btnMeus" class="somente-logado">Meus Anúncios</button>
     <button id="btnFavoritos" class="somente-logado">❤️ Meus Favoritos</button>
     <button id="btnNovo" class="somente-logado">+ Novo Anúncio</button>
@@ -428,9 +450,9 @@
       <span id="usuarioNome">Usuário</span>
       <button id="btnSair" style="background:#d93025;padding:4px 10px;font-size:12px;border-radius:6px;border:none;color:#fff;cursor:pointer;">Sair</button>
     </div>
-    <div class="visitantes" title="Visitantes no site">
+    <div class="visitantes" title="Visitantes online">
       <span class="bolinha"></span>
-      <span id="contadorVisitantes">0</span> visitantes
+      <span id="contadorVisitantes">0</span> online
     </div>
   </div>
 </header>
@@ -438,8 +460,8 @@
 <div class="container">
 
   <div class="boas-vindas">
-    <h2>👋 Bem-vindo ao Marketplace!</h2>
-    <p>Encontre os melhores anúncios ou publique o seu. Boas compras!</p>
+    <h2>👋 Bem-vindo ao MARKETPLACE TOP!</h2>
+    <p>Encontre os melhores anúncios de Shopee, Amazon, Mercado Livre e muito mais. Boas compras!</p>
   </div>
 
   <div class="barra-busca">
@@ -473,6 +495,9 @@
     <input type="url" id="novaImagem" placeholder="URL da imagem principal (opcional)">
     <div id="previewNovaImagem" style="margin:-6px 0 12px;"></div>
 
+    <input type="url" id="novoVideo" placeholder="URL do vídeo externo (YouTube, Vimeo, etc.)">
+    <div id="previewNovoVideo" class="video-preview"></div>
+
     <div class="imagens-extras" id="imagensExtrasNovo"></div>
     <button class="btn-add-img" id="addImagemNovo">+ Adicionar outra imagem (link)</button>
 
@@ -481,6 +506,18 @@
       <option value="revisao">Em Revisão</option>
       <option value="expirado">Expirado</option>
     </select>
+
+    <select id="novoPlataforma">
+      <option value="shopee">Shopee</option>
+      <option value="amazon">Amazon</option>
+      <option value="mercadolivre">Mercado Livre</option>
+      <option value="outra">Outra plataforma</option>
+    </select>
+
+    <label style="display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:14px;">
+      <input type="checkbox" id="novoExibirVitrine" checked style="width:auto;margin:0;">
+      Exibir na vitrine pública
+    </label>
 
     <button id="salvarNovo">Publicar Anúncio</button>
   </div>
@@ -499,6 +536,9 @@
     <input type="url" id="editImagem" placeholder="URL da imagem principal (opcional)">
     <div id="previewEditImagem" style="margin:-6px 0 12px;"></div>
 
+    <input type="url" id="editVideo" placeholder="URL do vídeo externo (YouTube, Vimeo, etc.)">
+    <div id="previewEditVideo" class="video-preview"></div>
+
     <div class="imagens-extras" id="imagensExtrasEdit"></div>
     <button class="btn-add-img" id="addImagemEdit">+ Adicionar outra imagem (link)</button>
 
@@ -507,6 +547,18 @@
       <option value="revisao">Em Revisão</option>
       <option value="expirado">Expirado</option>
     </select>
+
+    <select id="editPlataforma">
+      <option value="shopee">Shopee</option>
+      <option value="amazon">Amazon</option>
+      <option value="mercadolivre">Mercado Livre</option>
+      <option value="outra">Outra plataforma</option>
+    </select>
+
+    <label style="display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:14px;">
+      <input type="checkbox" id="editExibirVitrine" style="width:auto;margin:0;">
+      Exibir na vitrine pública
+    </label>
 
     <div class="modal-actions">
       <button class="btn-cancelar" id="cancelarEdicao">Cancelar</button>
@@ -529,7 +581,7 @@
 <div class="modal-overlay" id="modalRedirect">
   <div class="modal modal-redirect">
     <h2>⚠️ Aviso de redirecionamento</h2>
-    <p>Você está prestes a sair do Marketplace e será redirecionado para a <strong>página oficial do anúncio</strong>:</p>
+    <p>Você está prestes a sair do MARKETPLACE TOP e será redirecionado para a <strong>página oficial do anúncio</strong>:</p>
     <div class="url-destino" id="urlDestino"></div>
     <p>Deseja continuar?</p>
     <div class="modal-actions">
@@ -551,7 +603,7 @@ import {
 import {
   getFirestore, collection, onSnapshot, addDoc, doc,
   updateDoc, deleteDoc, query, orderBy, serverTimestamp,
-  increment, setDoc, getDoc, where
+  increment, setDoc, getDoc, where, getDocs
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ============================================================
@@ -570,6 +622,7 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const anunciosRef = collection(db, "anuncios");
+const visitantesRef = collection(db, "visitantes");
 
 /* ============================================================
    TOASTS
@@ -821,31 +874,74 @@ function traduzirErroAuth(code) {
 }
 
 /* ============================================================
-   CONTADOR DE VISITANTES
+   CONTADOR DE VISITANTES EM TEMPO REAL (Firestore)
    ============================================================ */
-function atualizarVisitantes() {
-  const KEY = 'marketplace_visitantes_v1';
-  let total = parseInt(localStorage.getItem(KEY) || '0', 10);
-  if (isNaN(total)) total = 0;
-
-  if (!sessionStorage.getItem('visitante_contado')) {
-    total += 1;
-    localStorage.setItem(KEY, String(total));
-    sessionStorage.setItem('visitante_contado', '1');
+function getSessionId() {
+  let id = sessionStorage.getItem('visitante_session_id');
+  if (!id) {
+    id = 'v_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+    sessionStorage.setItem('visitante_session_id', id);
   }
-
-  const exibido = total + Math.floor(Math.random() * 3);
-  document.getElementById('contadorVisitantes').textContent = exibido;
+  return id;
 }
-atualizarVisitantes();
-setInterval(atualizarVisitantes, 5000);
+
+const sessionId = getSessionId();
+let visitanteDocRef = null;
+
+async function registrarVisitante() {
+  try {
+    visitanteDocRef = doc(db, 'visitantes', sessionId);
+    await setDoc(visitanteDocRef, {
+      sessionId,
+      ativo: true,
+      atualizadoEm: serverTimestamp()
+    }, { merge: true });
+  } catch (e) {
+    console.warn('Erro ao registrar visitante:', e);
+  }
+}
+
+// Mantém o visitante "vivo" enquanto a página está aberta
+setInterval(async () => {
+  if (visitanteDocRef) {
+    try {
+      await updateDoc(visitanteDocRef, { ativo: true, atualizadoEm: serverTimestamp() });
+    } catch (e) { /* ignora */ }
+  }
+}, 30000);
+
+// Marca como inativo ao fechar a página
+window.addEventListener('beforeunload', () => {
+  if (visitanteDocRef) {
+    updateDoc(visitanteDocRef, { ativo: false }).catch(() => {});
+  }
+});
+
+// Escuta em tempo real a coleção de visitantes
+onSnapshot(visitantesRef, (snapshot) => {
+  const agora = Date.now();
+  let online = 0;
+  snapshot.forEach(d => {
+    const data = d.data();
+    if (data.ativo === true) {
+      // Considera ativo se atualizado nos últimos 2 minutos
+      const ts = data.atualizadoEm?.toMillis?.() || 0;
+      if (agora - ts < 120000) online++;
+    }
+  });
+  document.getElementById('contadorVisitantes').textContent = online;
+}, (erro) => {
+  console.warn('Erro ao escutar visitantes:', erro);
+});
+
+registrarVisitante();
 
 /* ============================================================
    ESTADO — FIRESTORE EM TEMPO REAL
    ============================================================ */
 let anuncios = [];
 let filtroAtual = 'todos'; // 'todos' | 'meus' | 'favoritos'
-let subtabMeus = 'publicado'; // 'publicado' | 'revisao' | 'expirado'
+let subtabMeus = 'publicado';
 let idEditando = null;
 let confirmAcao = null;
 
@@ -860,7 +956,10 @@ onSnapshot(q, (snapshot) => {
       preco: Number(data.preco) || 0,
       link: data.link || '',
       imagens: Array.isArray(data.imagens) ? data.imagens : [],
+      video: data.video || '',
       status: data.status || 'publicado',
+      plataforma: data.plataforma || 'outra',
+      exibirNaVitrine: data.exibirNaVitrine === true,
       uid: data.uid || '',
       meu: data.uid === usuarioUid,
       visualizacoes: Number(data.visualizacoes) || 0,
@@ -943,6 +1042,46 @@ async function registrarCliqueCompra(id) {
 }
 
 /* ============================================================
+   VÍDEO EXTERNO — CONVERSÃO PARA EMBED
+   ============================================================ */
+function converterVideoEmbed(url) {
+  if (!url) return '';
+  const u = url.trim();
+  // YouTube
+  let m = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{11})/);
+  if (m) return `https://www.youtube.com/embed/${m[1]}`;
+  // Vimeo
+  m = u.match(/vimeo\.com\/(\d+)/);
+  if (m) return `https://player.vimeo.com/video/${m[1]}`;
+  // Já é embed
+  if (/\/embed\//.test(u) || /player\.vimeo\.com/.test(u)) return u;
+  return '';
+}
+
+function atualizarPreviewVideo(inputId, previewId) {
+  const input = document.getElementById(inputId);
+  const preview = document.getElementById(previewId);
+  if (!input || !preview) return;
+  const atualizar = () => {
+    const url = input.value.trim();
+    preview.innerHTML = '';
+    const embed = converterVideoEmbed(url);
+    if (embed) {
+      const iframe = document.createElement('iframe');
+      iframe.src = embed;
+      iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+      iframe.allowFullscreen = true;
+      iframe.style.cssText = 'width:100%;height:140px;border-radius:8px;border:1px solid #ddd;';
+      preview.appendChild(iframe);
+    }
+  };
+  input.addEventListener('input', atualizar);
+}
+
+atualizarPreviewVideo('novoVideo', 'previewNovoVideo');
+atualizarPreviewVideo('editVideo', 'previewEditVideo');
+
+/* ============================================================
    RENDERIZAÇÃO
    ============================================================ */
 function renderizar() {
@@ -951,7 +1090,6 @@ function renderizar() {
   const subtabs = document.getElementById('subtabsMeus');
   grid.innerHTML = '';
 
-  // Abas de "Meus Anúncios" só aparecem quando filtroAtual === 'meus'
   subtabs.style.display = (filtroAtual === 'meus' && usuarioLogado) ? 'flex' : 'none';
 
   const busca = (document.getElementById('buscaTexto')?.value || '').toLowerCase().trim();
@@ -975,8 +1113,8 @@ function renderizar() {
     }
     lista = lista.filter(a => favoritos.includes(a.id));
   } else {
-    // "Todos" — mostra apenas anúncios publicados
-    lista = lista.filter(a => a.status === 'publicado');
+    // Vitrine pública: apenas anúncios publicados E marcados para exibir
+    lista = lista.filter(a => a.status === 'publicado' && a.exibirNaVitrine === true);
   }
 
   if (busca) {
@@ -996,7 +1134,7 @@ function renderizar() {
     } else if (filtroAtual === 'favoritos') {
       emptyMsg.textContent = 'Você ainda não favoritou nenhum anúncio.';
     } else {
-      emptyMsg.textContent = 'Nenhum anúncio encontrado.';
+      emptyMsg.textContent = 'Nenhum anúncio encontrado na vitrine pública.';
     }
     return;
   }
@@ -1022,13 +1160,18 @@ function renderizar() {
 
     galeria.appendChild(img);
 
-    // Badge de status (visível apenas em "Meus Anúncios" e "Favoritos")
     if (filtroAtual === 'meus' || filtroAtual === 'favoritos') {
       const badge = document.createElement('span');
       badge.className = 'status-badge status-' + anuncio.status;
       const nomes = { publicado: 'Publicado', revisao: 'Em Revisão', expirado: 'Expirado' };
       badge.textContent = nomes[anuncio.status] || 'Publicado';
       galeria.appendChild(badge);
+
+      const platBadge = document.createElement('span');
+      platBadge.className = 'plataforma-badge plat-' + anuncio.plataforma;
+      const platNomes = { shopee: 'Shopee', amazon: 'Amazon', mercadolivre: 'Mercado Livre', outra: 'Outra' };
+      platBadge.textContent = platNomes[anuncio.plataforma] || 'Outra';
+      galeria.appendChild(platBadge);
     }
 
     if (imagens.length > 1) {
@@ -1084,7 +1227,22 @@ function renderizar() {
     info.appendChild(desc);
     info.appendChild(preco);
 
-    // Métricas (apenas em "Meus Anúncios" e "Favoritos" — dono vê os números)
+    // Vídeo externo
+    if (anuncio.video) {
+      const embed = converterVideoEmbed(anuncio.video);
+      if (embed) {
+        const videoWrap = document.createElement('div');
+        videoWrap.className = 'video-preview';
+        const iframe = document.createElement('iframe');
+        iframe.src = embed;
+        iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+        iframe.allowFullscreen = true;
+        iframe.style.cssText = 'width:100%;height:140px;border-radius:8px;border:1px solid #ddd;margin-bottom:10px;';
+        videoWrap.appendChild(iframe);
+        info.appendChild(videoWrap);
+      }
+    }
+
     if (filtroAtual === 'meus' || filtroAtual === 'favoritos') {
       const metricas = document.createElement('div');
       metricas.className = 'metricas';
@@ -1107,6 +1265,12 @@ function renderizar() {
     actions.appendChild(btnComprar);
 
     if ((filtroAtual === 'meus' || filtroAtual === 'favoritos') && usuarioLogado && anuncio.meu) {
+      const btnVitrine = document.createElement('button');
+      btnVitrine.className = 'btn-vitrine';
+      btnVitrine.textContent = anuncio.exibirNaVitrine ? 'Remover da Vitrine' : 'Exibir na Vitrine';
+      btnVitrine.addEventListener('click', () => toggleVitrine(anuncio.id));
+      actions.appendChild(btnVitrine);
+
       const btnEditar = document.createElement('button');
       btnEditar.className = 'btn-editar';
       btnEditar.textContent = 'Editar';
@@ -1127,11 +1291,38 @@ function renderizar() {
     card.appendChild(info);
     grid.appendChild(card);
 
-    // Registrar visualização quando o card é renderizado em "Todos"
     if (filtroAtual === 'todos') {
       registrarVisualizacao(anuncio.id);
     }
   });
+}
+
+/* ============================================================
+   MARCAR/DESMARCAR VITRINE
+   ============================================================ */
+async function toggleVitrine(id) {
+  if (!usuarioLogado) {
+    mostrarToast('Faça login para alterar a vitrine.', 'erro');
+    return;
+  }
+  const anuncio = anuncios.find(a => a.id === id);
+  if (!anuncio) return;
+  if (anuncio.uid !== usuarioUid) {
+    mostrarToast('Você não tem permissão para alterar este anúncio.', 'erro');
+    return;
+  }
+  try {
+    await updateDoc(doc(db, 'anuncios', id), {
+      exibirNaVitrine: !anuncio.exibirNaVitrine
+    });
+    mostrarToast(
+      !anuncio.exibirNaVitrine ? 'Anúncio exibido na vitrine.' : 'Anúncio removido da vitrine.',
+      'sucesso'
+    );
+  } catch (e) {
+    console.error(e);
+    mostrarToast('Erro ao alterar vitrine: ' + (e.code || e.message), 'erro');
+  }
 }
 
 /* ============================================================
@@ -1287,7 +1478,10 @@ async function criarAnuncio() {
   const preco = parseFloat(document.getElementById('novoPreco').value);
   const link = document.getElementById('novoLink').value.trim();
   const imagens = coletarImagens('imagensExtrasNovo', 'novaImagem');
+  const video = document.getElementById('novoVideo').value.trim();
   const status = document.getElementById('novoStatus').value;
+  const plataforma = document.getElementById('novoPlataforma').value;
+  const exibirNaVitrine = document.getElementById('novoExibirVitrine').checked;
 
   if (!titulo || !descricao || isNaN(preco) || !link) {
     alert('Preencha título, descrição, preço e link do anúncio.');
@@ -1313,7 +1507,10 @@ async function criarAnuncio() {
       preco,
       link,
       imagens: imagens.length ? imagens : ['https://picsum.photos/seed/' + Date.now() + '/400/300'],
+      video: video || '',
       status: ['publicado', 'revisao', 'expirado'].includes(status) ? status : 'publicado',
+      plataforma: ['shopee', 'amazon', 'mercadolivre', 'outra'].includes(plataforma) ? plataforma : 'outra',
+      exibirNaVitrine: !!exibirNaVitrine,
       visualizacoes: 0,
       cliquesCompra: 0,
       uid: usuarioUid,
@@ -1325,9 +1522,13 @@ async function criarAnuncio() {
     document.getElementById('novoPreco').value = '';
     document.getElementById('novoLink').value = '';
     document.getElementById('novaImagem').value = '';
+    document.getElementById('novoVideo').value = '';
     document.getElementById('imagensExtrasNovo').innerHTML = '';
     document.getElementById('previewNovaImagem').innerHTML = '';
+    document.getElementById('previewNovoVideo').innerHTML = '';
     document.getElementById('novoStatus').value = 'publicado';
+    document.getElementById('novoPlataforma').value = 'shopee';
+    document.getElementById('novoExibirVitrine').checked = true;
 
     document.getElementById('formAnuncio').classList.remove('visible');
     mostrarToast('Anúncio publicado com sucesso!', 'sucesso');
@@ -1359,12 +1560,28 @@ function abrirEdicao(id) {
   document.getElementById('editPreco').value = anuncio.preco;
   document.getElementById('editLink').value = anuncio.link;
   document.getElementById('editStatus').value = anuncio.status || 'publicado';
+  document.getElementById('editPlataforma').value = anuncio.plataforma || 'outra';
+  document.getElementById('editExibirVitrine').checked = anuncio.exibirNaVitrine === true;
+  document.getElementById('editVideo').value = anuncio.video || '';
 
   const imgs = anuncio.imagens || [];
   document.getElementById('editImagem').value = imgs[0] || '';
   if (atualizarPreviewEdit) atualizarPreviewEdit();
   document.getElementById('imagensExtrasEdit').innerHTML = '';
   imgs.slice(1).forEach(url => criarLinhaImagem('imagensExtrasEdit', url));
+
+  // Preview do vídeo
+  const previewVideo = document.getElementById('previewEditVideo');
+  previewVideo.innerHTML = '';
+  const embed = converterVideoEmbed(anuncio.video || '');
+  if (embed) {
+    const iframe = document.createElement('iframe');
+    iframe.src = embed;
+    iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+    iframe.allowFullscreen = true;
+    iframe.style.cssText = 'width:100%;height:140px;border-radius:8px;border:1px solid #ddd;';
+    previewVideo.appendChild(iframe);
+  }
 
   document.getElementById('modalEdicao').classList.add('visible');
 }
@@ -1387,7 +1604,10 @@ async function salvarEdicao() {
   const preco = parseFloat(document.getElementById('editPreco').value);
   const link = document.getElementById('editLink').value.trim();
   const imagens = coletarImagens('imagensExtrasEdit', 'editImagem');
+  const video = document.getElementById('editVideo').value.trim();
   const status = document.getElementById('editStatus').value;
+  const plataforma = document.getElementById('editPlataforma').value;
+  const exibirNaVitrine = document.getElementById('editExibirVitrine').checked;
 
   if (!titulo || !descricao || isNaN(preco) || !link) {
     alert('Preencha título, descrição, preço e link do anúncio.');
@@ -1409,7 +1629,10 @@ async function salvarEdicao() {
       preco,
       link,
       imagens: imagens.length ? imagens : anuncio.imagens,
+      video: video || '',
       status: ['publicado', 'revisao', 'expirado'].includes(status) ? status : 'publicado',
+      plataforma: ['shopee', 'amazon', 'mercadolivre', 'outra'].includes(plataforma) ? plataforma : 'outra',
+      exibirNaVitrine: !!exibirNaVitrine,
       atualizadoEm: serverTimestamp()
     });
     fecharModalEdicao();
@@ -1549,7 +1772,6 @@ document.getElementById('btnFavoritos').addEventListener('click', () => {
   renderizar();
 });
 
-// Subtabs de "Meus Anúncios"
 document.querySelectorAll('#subtabsMeus button').forEach(btn => {
   btn.addEventListener('click', () => {
     subtabMeus = btn.dataset.subtab;
