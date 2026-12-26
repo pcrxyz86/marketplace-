@@ -141,8 +141,11 @@
     background: #fff; border-radius: 12px; overflow: hidden;
     box-shadow: 0 2px 8px rgba(0,0,0,.08); display: flex; flex-direction: column;
   }
-  .card .galeria { position: relative; }
-  .card .galeria img { width: 100%; height: 160px; object-fit: cover; background: #ddd; display: block; }
+  .card .galeria { position: relative; background: #f4f5f7; }
+  .card .galeria img {
+    width: 100%; height: 200px; object-fit: contain; background: #f4f5f7;
+    display: block; cursor: zoom-in;
+  }
   .card .galeria .nav-img {
     position: absolute; top: 50%; transform: translateY(-50%);
     background: rgba(0,0,0,.5); color: #fff; border: none;
@@ -192,7 +195,7 @@
 
   .card .metricas {
     display: flex; gap: 12px; font-size: 12px; color: #777;
-    margin-bottom: 10px;
+    margin-bottom: 10px; flex-wrap: wrap;
   }
   .card .metricas span { display: flex; align-items: center; gap: 4px; }
 
@@ -205,6 +208,7 @@
   .btn-editar { background: #f4b400; color: #222; }
   .btn-remover { background: #d93025; color: #fff; }
   .btn-vitrine { background: #0f3460; color: #fff; }
+  .btn-share { background: #1da1f2; color: #fff; }
   .card .actions button:hover { opacity: .85; }
 
   .empty-msg { text-align: center; color: #777; padding: 40px 0; font-size: 15px; }
@@ -385,13 +389,64 @@
     width: 100%; max-height: 140px; border-radius: 8px; border: 1px solid #ddd;
   }
 
+  /* Visualizador de imagem em tela cheia */
+  .lightbox-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.92);
+    display: none; align-items: center; justify-content: center;
+    z-index: 10001; padding: 20px; cursor: zoom-out;
+  }
+  .lightbox-overlay.visible { display: flex; }
+  .lightbox-overlay img {
+    max-width: 100%; max-height: 100%; object-fit: contain;
+    border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,.6);
+  }
+  .lightbox-overlay .lightbox-close {
+    position: absolute; top: 16px; right: 20px;
+    background: rgba(255,255,255,.15); color: #fff; border: none;
+    width: 40px; height: 40px; border-radius: 50%; cursor: pointer;
+    font-size: 22px; line-height: 1; display: flex;
+    align-items: center; justify-content: center;
+  }
+  .lightbox-overlay .lightbox-close:hover { background: rgba(255,255,255,.3); }
+
+  /* Menu de compartilhamento */
+  .share-menu-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.5);
+    display: none; align-items: center; justify-content: center;
+    z-index: 10002; padding: 16px;
+  }
+  .share-menu-overlay.visible { display: flex; }
+  .share-menu {
+    background: #fff; border-radius: 14px; padding: 22px;
+    width: 100%; max-width: 360px; box-shadow: 0 20px 50px rgba(0,0,0,.4);
+  }
+  .share-menu h3 { font-size: 16px; margin-bottom: 14px; text-align: center; }
+  .share-menu .share-buttons {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+  }
+  .share-menu .share-buttons button {
+    padding: 12px; border: none; border-radius: 10px; cursor: pointer;
+    font-size: 13px; font-weight: 600; color: #fff; transition: opacity .2s;
+  }
+  .share-menu .share-buttons button:hover { opacity: .85; }
+  .share-whatsapp { background: #25d366; }
+  .share-facebook { background: #1877f2; }
+  .share-twitter { background: #1da1f2; }
+  .share-telegram { background: #0088cc; }
+  .share-copy { background: #6c5ce7; }
+  .share-menu .share-close {
+    background: #ccc; color: #222; border: none; padding: 10px;
+    border-radius: 8px; cursor: pointer; font-size: 14px;
+    width: 100%; margin-top: 14px;
+  }
+
   @media (max-width: 640px) {
     header { padding: 12px 16px; }
     header h1 { font-size: 18px; }
     .nav-buttons { width: 100%; }
     .nav-buttons button { flex: 1; min-width: 90px; padding: 9px 10px; font-size: 13px; }
     .grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
-    .card .galeria img { height: 120px; }
+    .card .galeria img { height: 150px; }
     .card h3 { font-size: 14px; }
     .card .preco { font-size: 16px; }
     .boas-vindas h2 { font-size: 20px; }
@@ -588,6 +643,27 @@
       <button class="btn-cancelar" id="redirectCancelar">Cancelar</button>
       <button class="btn-redirect-ok" id="redirectOk">Ir para a página oficial</button>
     </div>
+  </div>
+</div>
+
+<!-- Visualizador de imagem em tela cheia -->
+<div class="lightbox-overlay" id="lightboxOverlay">
+  <button class="lightbox-close" id="lightboxClose" title="Fechar">✕</button>
+  <img id="lightboxImg" src="" alt="Visualização">
+</div>
+
+<!-- Menu de compartilhamento -->
+<div class="share-menu-overlay" id="shareMenuOverlay">
+  <div class="share-menu">
+    <h3>Compartilhar anúncio</h3>
+    <div class="share-buttons">
+      <button class="share-whatsapp" data-share="whatsapp">WhatsApp</button>
+      <button class="share-facebook" data-share="facebook">Facebook</button>
+      <button class="share-twitter" data-share="twitter">Twitter / X</button>
+      <button class="share-telegram" data-share="telegram">Telegram</button>
+      <button class="share-copy" data-share="copy" style="grid-column:1 / -1;">Copiar link</button>
+    </div>
+    <button class="share-close" id="shareClose">Fechar</button>
   </div>
 </div>
 
@@ -901,7 +977,6 @@ async function registrarVisitante() {
   }
 }
 
-// Mantém o visitante "vivo" enquanto a página está aberta
 setInterval(async () => {
   if (visitanteDocRef) {
     try {
@@ -910,21 +985,18 @@ setInterval(async () => {
   }
 }, 30000);
 
-// Marca como inativo ao fechar a página
 window.addEventListener('beforeunload', () => {
   if (visitanteDocRef) {
     updateDoc(visitanteDocRef, { ativo: false }).catch(() => {});
   }
 });
 
-// Escuta em tempo real a coleção de visitantes
 onSnapshot(visitantesRef, (snapshot) => {
   const agora = Date.now();
   let online = 0;
   snapshot.forEach(d => {
     const data = d.data();
     if (data.ativo === true) {
-      // Considera ativo se atualizado nos últimos 2 minutos
       const ts = data.atualizadoEm?.toMillis?.() || 0;
       if (agora - ts < 120000) online++;
     }
@@ -940,7 +1012,7 @@ registrarVisitante();
    ESTADO — FIRESTORE EM TEMPO REAL
    ============================================================ */
 let anuncios = [];
-let filtroAtual = 'todos'; // 'todos' | 'meus' | 'favoritos'
+let filtroAtual = 'todos';
 let subtabMeus = 'publicado';
 let idEditando = null;
 let confirmAcao = null;
@@ -963,7 +1035,8 @@ onSnapshot(q, (snapshot) => {
       uid: data.uid || '',
       meu: data.uid === usuarioUid,
       visualizacoes: Number(data.visualizacoes) || 0,
-      cliquesCompra: Number(data.cliquesCompra) || 0
+      cliquesCompra: Number(data.cliquesCompra) || 0,
+      favoritos: Number(data.favoritos) || 0
     };
   });
   renderizar();
@@ -997,21 +1070,30 @@ function salvarFavoritos() {
   } catch (e) { /* ignora */ }
 }
 
-function toggleFavorito(id) {
+async function toggleFavorito(id) {
   if (!usuarioLogado) {
     mostrarToast('Faça login para favoritar anúncios.', 'erro');
     return;
   }
   const idx = favoritos.indexOf(id);
-  if (idx >= 0) {
-    favoritos.splice(idx, 1);
-    mostrarToast('Removido dos favoritos.');
-  } else {
+  const adicionando = idx < 0;
+  if (adicionando) {
     favoritos.push(id);
     mostrarToast('Adicionado aos favoritos.', 'sucesso');
+  } else {
+    favoritos.splice(idx, 1);
+    mostrarToast('Removido dos favoritos.');
   }
   salvarFavoritos();
   renderizar();
+  // Atualiza o contador de favoritos no anúncio
+  try {
+    await updateDoc(doc(db, 'anuncios', id), {
+      favoritos: increment(adicionando ? 1 : -1)
+    });
+  } catch (e) {
+    console.warn('Não foi possível atualizar contador de favoritos:', e);
+  }
 }
 
 /* ============================================================
@@ -1047,13 +1129,10 @@ async function registrarCliqueCompra(id) {
 function converterVideoEmbed(url) {
   if (!url) return '';
   const u = url.trim();
-  // YouTube
   let m = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{11})/);
   if (m) return `https://www.youtube.com/embed/${m[1]}`;
-  // Vimeo
   m = u.match(/vimeo\.com\/(\d+)/);
   if (m) return `https://player.vimeo.com/video/${m[1]}`;
-  // Já é embed
   if (/\/embed\//.test(u) || /player\.vimeo\.com/.test(u)) return u;
   return '';
 }
@@ -1080,6 +1159,86 @@ function atualizarPreviewVideo(inputId, previewId) {
 
 atualizarPreviewVideo('novoVideo', 'previewNovoVideo');
 atualizarPreviewVideo('editVideo', 'previewEditVideo');
+
+/* ============================================================
+   LIGHTBOX — VISUALIZAR IMAGEM EM TELA CHEIA
+   ============================================================ */
+const lightboxOverlay = document.getElementById('lightboxOverlay');
+const lightboxImg = document.getElementById('lightboxImg');
+
+function abrirLightbox(url) {
+  if (!url) return;
+  lightboxImg.src = url;
+  lightboxOverlay.classList.add('visible');
+}
+
+function fecharLightbox() {
+  lightboxOverlay.classList.remove('visible');
+  lightboxImg.src = '';
+}
+
+document.getElementById('lightboxClose').addEventListener('click', fecharLightbox);
+lightboxOverlay.addEventListener('click', (e) => {
+  if (e.target === lightboxOverlay) fecharLightbox();
+});
+
+/* ============================================================
+   COMPARTILHAR — MENU DE REDES SOCIAIS
+   ============================================================ */
+const shareMenuOverlay = document.getElementById('shareMenuOverlay');
+let shareData = { titulo: '', link: '' };
+
+function abrirMenuShare(titulo, link) {
+  shareData = { titulo, link };
+  shareMenuOverlay.classList.add('visible');
+}
+
+function fecharMenuShare() {
+  shareMenuOverlay.classList.remove('visible');
+}
+
+document.getElementById('shareClose').addEventListener('click', fecharMenuShare);
+shareMenuOverlay.addEventListener('click', (e) => {
+  if (e.target === shareMenuOverlay) fecharMenuShare();
+});
+
+document.querySelectorAll('#shareMenuOverlay [data-share]').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const rede = btn.dataset.share;
+    const { titulo, link } = shareData;
+    const texto = encodeURIComponent(`${titulo} - Confira este anúncio no MARKETPLACE TOP: ${link}`);
+    const urlEnc = encodeURIComponent(link);
+    const tituloEnc = encodeURIComponent(titulo);
+
+    let destino = '';
+    if (rede === 'whatsapp') destino = `https://wa.me/?text=${texto}`;
+    else if (rede === 'facebook') destino = `https://www.facebook.com/sharer/sharer.php?u=${urlEnc}`;
+    else if (rede === 'twitter') destino = `https://twitter.com/intent/tweet?text=${tituloEnc}&url=${urlEnc}`;
+    else if (rede === 'telegram') destino = `https://t.me/share/url?url=${urlEnc}&text=${tituloEnc}`;
+    else if (rede === 'copy') {
+      try {
+        await navigator.clipboard.writeText(link);
+        mostrarToast('Link copiado!', 'sucesso');
+      } catch (e) {
+        // Fallback
+        const ta = document.createElement('textarea');
+        ta.value = link;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        mostrarToast('Link copiado!', 'sucesso');
+      }
+      fecharMenuShare();
+      return;
+    }
+
+    if (destino) {
+      window.open(destino, '_blank', 'noopener,noreferrer');
+    }
+    fecharMenuShare();
+  });
+});
 
 /* ============================================================
    RENDERIZAÇÃO
@@ -1113,7 +1272,6 @@ function renderizar() {
     }
     lista = lista.filter(a => favoritos.includes(a.id));
   } else {
-    // Vitrine pública: apenas anúncios publicados E marcados para exibir
     lista = lista.filter(a => a.status === 'publicado' && a.exibirNaVitrine === true);
   }
 
@@ -1157,6 +1315,7 @@ function renderizar() {
     img.alt = anuncio.titulo;
     img.src = imagens[0];
     img.onerror = () => { img.src = 'https://picsum.photos/seed/placeholder/400/300'; };
+    img.addEventListener('click', () => abrirLightbox(imagens[indiceImg]));
 
     galeria.appendChild(img);
 
@@ -1248,7 +1407,8 @@ function renderizar() {
       metricas.className = 'metricas';
       metricas.innerHTML =
         `<span title="Visualizações">👁️ ${anuncio.visualizacoes}</span>` +
-        `<span title="Cliques no botão Comprar">🛒 ${anuncio.cliquesCompra}</span>`;
+        `<span title="Cliques no botão Comprar">🛒 ${anuncio.cliquesCompra}</span>` +
+        `<span title="Favoritos">❤️ ${anuncio.favoritos}</span>`;
       info.appendChild(metricas);
     }
 
@@ -1263,6 +1423,16 @@ function renderizar() {
       abrirLink(anuncio.link);
     });
     actions.appendChild(btnComprar);
+
+    // Botão de compartilhar em TODOS os anúncios
+    const btnShare = document.createElement('button');
+    btnShare.className = 'btn-share';
+    btnShare.textContent = '📤 Compartilhar';
+    btnShare.title = 'Compartilhar nas redes sociais';
+    btnShare.addEventListener('click', () => {
+      abrirMenuShare(anuncio.titulo, window.location.href.split('#')[0] + '#anuncio-' + anuncio.id);
+    });
+    actions.appendChild(btnShare);
 
     if ((filtroAtual === 'meus' || filtroAtual === 'favoritos') && usuarioLogado && anuncio.meu) {
       const btnVitrine = document.createElement('button');
@@ -1421,7 +1591,7 @@ function atualizarPreview(inputId, previewId) {
     if (url) {
       const im = document.createElement('img');
       im.src = url;
-      im.style.cssText = 'width:100%;max-height:120px;object-fit:cover;border-radius:8px;border:1px solid #ddd;';
+      im.style.cssText = 'width:100%;max-height:120px;object-fit:contain;border-radius:8px;border:1px solid #ddd;background:#f4f5f7;';
       im.onerror = () => { preview.innerHTML = ''; };
       preview.appendChild(im);
     }
@@ -1513,6 +1683,7 @@ async function criarAnuncio() {
       exibirNaVitrine: !!exibirNaVitrine,
       visualizacoes: 0,
       cliquesCompra: 0,
+      favoritos: 0,
       uid: usuarioUid,
       criadoEm: serverTimestamp()
     });
@@ -1570,7 +1741,6 @@ function abrirEdicao(id) {
   document.getElementById('imagensExtrasEdit').innerHTML = '';
   imgs.slice(1).forEach(url => criarLinhaImagem('imagensExtrasEdit', url));
 
-  // Preview do vídeo
   const previewVideo = document.getElementById('previewEditVideo');
   previewVideo.innerHTML = '';
   const embed = converterVideoEmbed(anuncio.video || '');
