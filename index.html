@@ -305,6 +305,10 @@
     background: none; border: none; color: #999; font-size: 13px;
     cursor: pointer; display: block; margin: 10px auto 0; text-decoration: underline;
   }
+  .portal-box .link-alt {
+    background: none; border: none; color: #e94560; font-size: 13px;
+    cursor: pointer; display: block; margin: 8px auto 0; text-decoration: underline;
+  }
 
   .somente-logado { display: none !important; }
   .somente-logado.visivel { display: inline-block !important; }
@@ -373,6 +377,8 @@
     <div class="erro-captcha" id="erroCaptcha">Resposta do captcha incorreta. Tente novamente.</div>
 
     <button class="btn-entrar" id="btnPortalEntrar">Entrar</button>
+    <button class="link-alt" id="btnPortalAlternar">Criar conta</button>
+    <button class="link-alt" id="btnPortalEsqueciSenha">Esqueci a senha</button>
     <button class="fechar-portal" id="fecharPortal">Fechar</button>
   </div>
 </div>
@@ -543,8 +549,10 @@ function aplicarEstadoLogin() {
   if (usuarioLogado) {
     info.classList.add('visivel');
     document.getElementById('usuarioNome').textContent = usuarioNome;
+    document.getElementById('btnLogin').textContent = 'Conta';
   } else {
     info.classList.remove('visivel');
+    document.getElementById('btnLogin').textContent = 'Entrar / Criar conta';
   }
 
   if (!usuarioLogado && filtroAtual === 'meus') {
@@ -557,8 +565,6 @@ function aplicarEstadoLogin() {
   renderizar();
 }
 
-/* O SDK do Firebase Auth persiste a sessão automaticamente.
-   Este listener mantém o app em sincronia com o estado real do Auth. */
 onAuthStateChanged(auth, (user) => {
   if (user) {
     usuarioLogado = true;
@@ -589,6 +595,7 @@ document.getElementById('btnSair').addEventListener('click', async () => {
    ============================================================ */
 let captchaResultado = 0;
 let generoSelecionado = '';
+let portalModo = 'login'; // 'login' ou 'cadastro'
 
 document.querySelectorAll('#portalGenero button').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -620,6 +627,38 @@ function renderCaptcha(a, b, op) {
 }
 
 document.getElementById('captchaRefresh').addEventListener('click', gerarCaptcha);
+
+function atualizarPortalModo() {
+  const titulo = document.getElementById('portalTitulo');
+  const sub = document.getElementById('portalSubtitulo');
+  const btn = document.getElementById('btnPortalEntrar');
+  const alt = document.getElementById('btnPortalAlternar');
+  if (portalModo === 'cadastro') {
+    titulo.textContent = 'Criar conta';
+    sub.textContent = 'Cadastre-se para publicar e gerenciar anúncios';
+    btn.textContent = 'Cadastrar';
+    alt.textContent = 'Já tenho conta';
+  } else {
+    titulo.textContent = 'Entrar';
+    sub.textContent = 'Entre para acessar sua conta';
+    btn.textContent = 'Entrar';
+    alt.textContent = 'Criar conta';
+  }
+}
+
+document.getElementById('btnPortalAlternar').addEventListener('click', () => {
+  portalModo = portalModo === 'login' ? 'cadastro' : 'login';
+  atualizarPortalModo();
+});
+
+function abrirPortal(modo) {
+  portalModo = modo || 'login';
+  atualizarPortalModo();
+  gerarCaptcha();
+  document.getElementById('erroCaptcha').classList.remove('visible');
+  document.getElementById('portalLogin').classList.add('visible');
+  document.getElementById('portalEmail').focus();
+}
 
 document.getElementById('btnPortalEntrar').addEventListener('click', async () => {
   const email = document.getElementById('portalEmail').value.trim();
@@ -657,19 +696,15 @@ document.getElementById('btnPortalEntrar').addEventListener('click', async () =>
   erro.classList.remove('visible');
 
   try {
-    // Tenta login; se falhar, cria conta automaticamente
     let cred;
-    try {
+    if (portalModo === 'cadastro') {
+      cred = await createUserWithEmailAndPassword(auth, email, senha);
+      mostrarToast('Conta criada com sucesso! Bem-vindo!', 'sucesso');
+    } else {
       cred = await signInWithEmailAndPassword(auth, email, senha);
-    } catch (e) {
-      if (e.code === 'auth/user-not-found' || e.code === 'auth/invalid-credential') {
-        cred = await createUserWithEmailAndPassword(auth, email, senha);
-      } else {
-        throw e;
-      }
+      mostrarToast('Login realizado com sucesso!', 'sucesso');
     }
     document.getElementById('portalLogin').classList.remove('visible');
-    mostrarToast('Bem-vindo, ' + (cred.user.email || '').split('@')[0] + '!', 'sucesso');
   } catch (e) {
     console.error(e);
     erro.textContent = traduzirErroAuth(e.code);
@@ -682,11 +717,35 @@ document.getElementById('fecharPortal').addEventListener('click', () => {
 });
 
 document.getElementById('btnLogin').addEventListener('click', () => {
-  document.getElementById('portalLogin').classList.add('visible');
-  document.getElementById('portalEmail').focus();
+  if (usuarioLogado) {
+    mostrarToast('Você já está logado como ' + usuarioNome, 'sucesso');
+    return;
+  }
+  abrirPortal('login');
+});
+
+document.getElementById('btnPortalEsqueciSenha').addEventListener('click', async () => {
+  const email = document.getElementById('portalEmail').value.trim();
+  if (!email) {
+    const erro = document.getElementById('erroCaptcha');
+    erro.textContent = 'Digite seu e-mail no campo acima para recuperar a senha.';
+    erro.classList.add('visible');
+    return;
+  }
+  try {
+    await sendPasswordResetEmail(auth, email);
+    document.getElementById('erroCaptcha').classList.remove('visible');
+    mostrarToast('Se existir uma conta para este e-mail, enviaremos o link de redefinição.', 'sucesso');
+  } catch (e) {
+    console.error(e);
+    const erro = document.getElementById('erroCaptcha');
+    erro.textContent = traduzirErroAuth(e.code);
+    erro.classList.add('visible');
+  }
 });
 
 gerarCaptcha();
+atualizarPortalModo();
 
 /* ============================================================
    TRADUÇÃO DE ERROS DO FIREBASE AUTH
@@ -753,7 +812,7 @@ onSnapshot(q, (snapshot) => {
 }, (erro) => {
   console.error('Erro ao escutar anúncios:', erro);
   if (erro.code === 'permission-denied') {
-    mostrarToast('Faça login para ver os anúncios.', 'erro');
+    mostrarToast('Erro de permissão ao carregar anúncios.', 'erro');
   } else {
     mostrarToast('Erro ao carregar anúncios em tempo real.', 'erro');
   }
@@ -805,20 +864,20 @@ function renderizar() {
   const emptyMsg = document.getElementById('emptyMsg');
   grid.innerHTML = '';
 
-  // Não logado: não mostra anúncios (regra do Firestore exige auth)
-  if (!usuarioLogado) {
-    emptyMsg.style.display = 'block';
-    emptyMsg.textContent = 'Faça login para ver os anúncios.';
-    return;
-  }
-
   const busca = (document.getElementById('buscaTexto')?.value || '').toLowerCase().trim();
   const precoMin = parseFloat(document.getElementById('filtroPrecoMin')?.value);
   const precoMax = parseFloat(document.getElementById('filtroPrecoMax')?.value);
 
-  let lista = filtroAtual === 'meus'
-    ? anuncios.filter(a => a.meu === true)
-    : anuncios;
+  let lista = anuncios;
+
+  if (filtroAtual === 'meus') {
+    if (!usuarioLogado) {
+      emptyMsg.style.display = 'block';
+      emptyMsg.textContent = 'Faça login para ver seus anúncios.';
+      return;
+    }
+    lista = lista.filter(a => a.meu === true);
+  }
 
   if (busca) {
     lista = lista.filter(a =>
@@ -831,9 +890,11 @@ function renderizar() {
 
   if (lista.length === 0) {
     emptyMsg.style.display = 'block';
-    emptyMsg.textContent = filtroAtual === 'meus'
-      ? 'Você ainda não criou nenhum anúncio. Clique em "+ Novo Anúncio".'
-      : 'Nenhum anúncio encontrado.';
+    if (filtroAtual === 'meus') {
+      emptyMsg.textContent = 'Você ainda não criou nenhum anúncio. Clique em "+ Novo Anúncio".';
+    } else {
+      emptyMsg.textContent = 'Nenhum anúncio encontrado.';
+    }
     return;
   }
   emptyMsg.style.display = 'none';
@@ -1081,7 +1142,7 @@ function coletarImagens(containerId, principalId) {
     const v = inp.value.trim();
     if (v) imgs.push(v);
   });
-  return imgs.slice(0, 10); // respeita o limite da regra
+  return imgs.slice(0, 10);
 }
 
 async function criarAnuncio() {
