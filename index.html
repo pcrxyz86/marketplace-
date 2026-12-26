@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Marketplace TOP - Anúncios</title>
+<title>Marketplace - Anúncios</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
   body { background: #f4f5f7; color: #222; padding-bottom: 60px; }
@@ -94,6 +94,10 @@
     border-radius: 8px; margin-bottom: 12px; font-size: 14px;
   }
   .form-anuncio textarea { resize: vertical; min-height: 70px; }
+  .form-anuncio select {
+    width: 100%; padding: 10px 12px; border: 1px solid #ccc;
+    border-radius: 8px; margin-bottom: 12px; font-size: 14px;
+  }
   .form-anuncio button, .form-login button {
     background: #e94560; color: #fff; border: none; padding: 10px 20px;
     border-radius: 8px; cursor: pointer; font-size: 14px;
@@ -116,6 +120,20 @@
     background: #2e2e4d; color: #fff; border: none; padding: 8px 14px;
     border-radius: 8px; cursor: pointer; font-size: 13px; margin-bottom: 12px;
   }
+
+  /* Abas de "Meus Anúncios" */
+  .subtabs {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;
+  }
+  .subtabs button {
+    background: #fff; border: 1px solid #ddd; border-radius: 8px;
+    padding: 8px 14px; cursor: pointer; font-size: 13px; transition: .2s;
+    color: #444;
+  }
+  .subtabs button.active {
+    background: #e94560; color: #fff; border-color: #e94560;
+  }
+  .subtabs button:hover { opacity: .85; }
 
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
   .card {
@@ -147,10 +165,25 @@
   .card .favorito:hover { transform: scale(1.15); }
   .card .favorito.ativo { color: #e94560; }
 
+  .card .status-badge {
+    position: absolute; top: 8px; left: 8px;
+    padding: 3px 8px; border-radius: 10px; font-size: 11px; font-weight: 600;
+    color: #fff;
+  }
+  .status-publicado { background: #0f9d58; }
+  .status-revisao { background: #f4b400; color: #222; }
+  .status-expirado { background: #d93025; }
+
   .card .info { padding: 14px; flex: 1; display: flex; flex-direction: column; }
   .card h3 { font-size: 16px; margin-bottom: 6px; }
   .card p.desc { font-size: 13px; color: #555; margin-bottom: 10px; flex: 1; }
   .card .preco { font-size: 18px; font-weight: 700; color: #e94560; margin-bottom: 10px; }
+
+  .card .metricas {
+    display: flex; gap: 12px; font-size: 12px; color: #777;
+    margin-bottom: 10px;
+  }
+  .card .metricas span { display: flex; align-items: center; gap: 4px; }
 
   .card .actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .card .actions button {
@@ -175,7 +208,7 @@
     width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto;
   }
   .modal h2 { font-size: 18px; margin-bottom: 14px; }
-  .modal input, .modal textarea {
+  .modal input, .modal textarea, .modal select {
     width: 100%; padding: 10px 12px; border: 1px solid #ccc;
     border-radius: 8px; margin-bottom: 12px; font-size: 14px;
   }
@@ -388,6 +421,7 @@
   <div class="nav-buttons">
     <button id="btnTodos" class="active">Todos os Anúncios</button>
     <button id="btnMeus" class="somente-logado">Meus Anúncios</button>
+    <button id="btnFavoritos" class="somente-logado">❤️ Meus Favoritos</button>
     <button id="btnNovo" class="somente-logado">+ Novo Anúncio</button>
     <button id="btnLogin">Entrar / Criar conta</button>
     <div class="usuario-info somente-logado" id="usuarioInfo">
@@ -404,7 +438,7 @@
 <div class="container">
 
   <div class="boas-vindas">
-    <h2>👋 Bem-vindo ao Marketplace TOP!</h2>
+    <h2>👋 Bem-vindo ao Marketplace!</h2>
     <p>Encontre os melhores anúncios ou publique o seu. Boas compras!</p>
   </div>
 
@@ -412,6 +446,12 @@
     <input type="text" id="buscaTexto" placeholder="🔎 Buscar por título ou descrição...">
     <input type="number" id="filtroPrecoMin" placeholder="Preço mín (R$)" min="0" step="0.01">
     <input type="number" id="filtroPrecoMax" placeholder="Preço máx (R$)" min="0" step="0.01">
+  </div>
+
+  <div class="subtabs" id="subtabsMeus" style="display:none;">
+    <button data-subtab="publicado" class="active">Publicados</button>
+    <button data-subtab="revisao">Em Revisão</button>
+    <button data-subtab="expirado">Expirados</button>
   </div>
 
   <div class="form-login" id="formLogin">
@@ -436,6 +476,12 @@
     <div class="imagens-extras" id="imagensExtrasNovo"></div>
     <button class="btn-add-img" id="addImagemNovo">+ Adicionar outra imagem (link)</button>
 
+    <select id="novoStatus">
+      <option value="publicado">Publicado</option>
+      <option value="revisao">Em Revisão</option>
+      <option value="expirado">Expirado</option>
+    </select>
+
     <button id="salvarNovo">Publicar Anúncio</button>
   </div>
 
@@ -455,6 +501,12 @@
 
     <div class="imagens-extras" id="imagensExtrasEdit"></div>
     <button class="btn-add-img" id="addImagemEdit">+ Adicionar outra imagem (link)</button>
+
+    <select id="editStatus">
+      <option value="publicado">Publicado</option>
+      <option value="revisao">Em Revisão</option>
+      <option value="expirado">Expirado</option>
+    </select>
 
     <div class="modal-actions">
       <button class="btn-cancelar" id="cancelarEdicao">Cancelar</button>
@@ -498,7 +550,8 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, collection, onSnapshot, addDoc, doc,
-  updateDoc, deleteDoc, query, orderBy, serverTimestamp
+  updateDoc, deleteDoc, query, orderBy, serverTimestamp,
+  increment, setDoc, getDoc, where
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ============================================================
@@ -555,11 +608,13 @@ function aplicarEstadoLogin() {
     document.getElementById('btnLogin').textContent = 'Entrar / Criar conta';
   }
 
-  if (!usuarioLogado && filtroAtual === 'meus') {
+  if (!usuarioLogado && (filtroAtual === 'meus' || filtroAtual === 'favoritos')) {
     filtroAtual = 'todos';
     document.getElementById('btnTodos').classList.add('active');
     document.getElementById('btnMeus').classList.remove('active');
+    document.getElementById('btnFavoritos').classList.remove('active');
     document.getElementById('formAnuncio').classList.remove('visible');
+    document.getElementById('subtabsMeus').style.display = 'none';
   }
 
   renderizar();
@@ -595,7 +650,7 @@ document.getElementById('btnSair').addEventListener('click', async () => {
    ============================================================ */
 let captchaResultado = 0;
 let generoSelecionado = '';
-let portalModo = 'login'; // 'login' ou 'cadastro'
+let portalModo = 'login';
 
 document.querySelectorAll('#portalGenero button').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -789,7 +844,8 @@ setInterval(atualizarVisitantes, 5000);
    ESTADO — FIRESTORE EM TEMPO REAL
    ============================================================ */
 let anuncios = [];
-let filtroAtual = 'todos';
+let filtroAtual = 'todos'; // 'todos' | 'meus' | 'favoritos'
+let subtabMeus = 'publicado'; // 'publicado' | 'revisao' | 'expirado'
 let idEditando = null;
 let confirmAcao = null;
 
@@ -804,8 +860,11 @@ onSnapshot(q, (snapshot) => {
       preco: Number(data.preco) || 0,
       link: data.link || '',
       imagens: Array.isArray(data.imagens) ? data.imagens : [],
+      status: data.status || 'publicado',
+      uid: data.uid || '',
       meu: data.uid === usuarioUid,
-      uid: data.uid || ''
+      visualizacoes: Number(data.visualizacoes) || 0,
+      cliquesCompra: Number(data.cliquesCompra) || 0
     };
   });
   renderizar();
@@ -857,12 +916,43 @@ function toggleFavorito(id) {
 }
 
 /* ============================================================
+   MÉTRICAS — VISUALIZAÇÕES E CLIQUES
+   ============================================================ */
+const visualizadosSessao = new Set();
+
+async function registrarVisualizacao(id) {
+  if (visualizadosSessao.has(id)) return;
+  visualizadosSessao.add(id);
+  try {
+    await updateDoc(doc(db, 'anuncios', id), {
+      visualizacoes: increment(1)
+    });
+  } catch (e) {
+    console.warn('Não foi possível registrar visualização:', e);
+  }
+}
+
+async function registrarCliqueCompra(id) {
+  try {
+    await updateDoc(doc(db, 'anuncios', id), {
+      cliquesCompra: increment(1)
+    });
+  } catch (e) {
+    console.warn('Não foi possível registrar clique de compra:', e);
+  }
+}
+
+/* ============================================================
    RENDERIZAÇÃO
    ============================================================ */
 function renderizar() {
   const grid = document.getElementById('gridAnuncios');
   const emptyMsg = document.getElementById('emptyMsg');
+  const subtabs = document.getElementById('subtabsMeus');
   grid.innerHTML = '';
+
+  // Abas de "Meus Anúncios" só aparecem quando filtroAtual === 'meus'
+  subtabs.style.display = (filtroAtual === 'meus' && usuarioLogado) ? 'flex' : 'none';
 
   const busca = (document.getElementById('buscaTexto')?.value || '').toLowerCase().trim();
   const precoMin = parseFloat(document.getElementById('filtroPrecoMin')?.value);
@@ -876,7 +966,17 @@ function renderizar() {
       emptyMsg.textContent = 'Faça login para ver seus anúncios.';
       return;
     }
-    lista = lista.filter(a => a.meu === true);
+    lista = lista.filter(a => a.meu === true && a.status === subtabMeus);
+  } else if (filtroAtual === 'favoritos') {
+    if (!usuarioLogado) {
+      emptyMsg.style.display = 'block';
+      emptyMsg.textContent = 'Faça login para ver seus favoritos.';
+      return;
+    }
+    lista = lista.filter(a => favoritos.includes(a.id));
+  } else {
+    // "Todos" — mostra apenas anúncios publicados
+    lista = lista.filter(a => a.status === 'publicado');
   }
 
   if (busca) {
@@ -891,7 +991,10 @@ function renderizar() {
   if (lista.length === 0) {
     emptyMsg.style.display = 'block';
     if (filtroAtual === 'meus') {
-      emptyMsg.textContent = 'Você ainda não criou nenhum anúncio. Clique em "+ Novo Anúncio".';
+      const nomes = { publicado: 'publicados', revisao: 'em revisão', expirado: 'expirados' };
+      emptyMsg.textContent = `Você ainda não tem anúncios ${nomes[subtabMeus] || ''}.`;
+    } else if (filtroAtual === 'favoritos') {
+      emptyMsg.textContent = 'Você ainda não favoritou nenhum anúncio.';
     } else {
       emptyMsg.textContent = 'Nenhum anúncio encontrado.';
     }
@@ -918,6 +1021,15 @@ function renderizar() {
     img.onerror = () => { img.src = 'https://picsum.photos/seed/placeholder/400/300'; };
 
     galeria.appendChild(img);
+
+    // Badge de status (visível apenas em "Meus Anúncios" e "Favoritos")
+    if (filtroAtual === 'meus' || filtroAtual === 'favoritos') {
+      const badge = document.createElement('span');
+      badge.className = 'status-badge status-' + anuncio.status;
+      const nomes = { publicado: 'Publicado', revisao: 'Em Revisão', expirado: 'Expirado' };
+      badge.textContent = nomes[anuncio.status] || 'Publicado';
+      galeria.appendChild(badge);
+    }
 
     if (imagens.length > 1) {
       const contador = document.createElement('span');
@@ -968,16 +1080,33 @@ function renderizar() {
     preco.className = 'preco';
     preco.textContent = 'R$ ' + Number(anuncio.preco).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
 
+    info.appendChild(h3);
+    info.appendChild(desc);
+    info.appendChild(preco);
+
+    // Métricas (apenas em "Meus Anúncios" e "Favoritos" — dono vê os números)
+    if (filtroAtual === 'meus' || filtroAtual === 'favoritos') {
+      const metricas = document.createElement('div');
+      metricas.className = 'metricas';
+      metricas.innerHTML =
+        `<span title="Visualizações">👁️ ${anuncio.visualizacoes}</span>` +
+        `<span title="Cliques no botão Comprar">🛒 ${anuncio.cliquesCompra}</span>`;
+      info.appendChild(metricas);
+    }
+
     const actions = document.createElement('div');
     actions.className = 'actions';
 
     const btnComprar = document.createElement('button');
     btnComprar.className = 'btn-comprar';
     btnComprar.textContent = 'Comprar';
-    btnComprar.addEventListener('click', () => abrirLink(anuncio.link));
+    btnComprar.addEventListener('click', () => {
+      registrarCliqueCompra(anuncio.id);
+      abrirLink(anuncio.link);
+    });
     actions.appendChild(btnComprar);
 
-    if (filtroAtual === 'meus' && usuarioLogado && anuncio.meu) {
+    if ((filtroAtual === 'meus' || filtroAtual === 'favoritos') && usuarioLogado && anuncio.meu) {
       const btnEditar = document.createElement('button');
       btnEditar.className = 'btn-editar';
       btnEditar.textContent = 'Editar';
@@ -992,14 +1121,16 @@ function renderizar() {
       actions.appendChild(btnRemover);
     }
 
-    info.appendChild(h3);
-    info.appendChild(desc);
-    info.appendChild(preco);
     info.appendChild(actions);
 
     card.appendChild(galeria);
     card.appendChild(info);
     grid.appendChild(card);
+
+    // Registrar visualização quando o card é renderizado em "Todos"
+    if (filtroAtual === 'todos') {
+      registrarVisualizacao(anuncio.id);
+    }
   });
 }
 
@@ -1156,6 +1287,7 @@ async function criarAnuncio() {
   const preco = parseFloat(document.getElementById('novoPreco').value);
   const link = document.getElementById('novoLink').value.trim();
   const imagens = coletarImagens('imagensExtrasNovo', 'novaImagem');
+  const status = document.getElementById('novoStatus').value;
 
   if (!titulo || !descricao || isNaN(preco) || !link) {
     alert('Preencha título, descrição, preço e link do anúncio.');
@@ -1181,6 +1313,9 @@ async function criarAnuncio() {
       preco,
       link,
       imagens: imagens.length ? imagens : ['https://picsum.photos/seed/' + Date.now() + '/400/300'],
+      status: ['publicado', 'revisao', 'expirado'].includes(status) ? status : 'publicado',
+      visualizacoes: 0,
+      cliquesCompra: 0,
       uid: usuarioUid,
       criadoEm: serverTimestamp()
     });
@@ -1192,6 +1327,7 @@ async function criarAnuncio() {
     document.getElementById('novaImagem').value = '';
     document.getElementById('imagensExtrasNovo').innerHTML = '';
     document.getElementById('previewNovaImagem').innerHTML = '';
+    document.getElementById('novoStatus').value = 'publicado';
 
     document.getElementById('formAnuncio').classList.remove('visible');
     mostrarToast('Anúncio publicado com sucesso!', 'sucesso');
@@ -1222,6 +1358,7 @@ function abrirEdicao(id) {
   document.getElementById('editDescricao').value = anuncio.descricao;
   document.getElementById('editPreco').value = anuncio.preco;
   document.getElementById('editLink').value = anuncio.link;
+  document.getElementById('editStatus').value = anuncio.status || 'publicado';
 
   const imgs = anuncio.imagens || [];
   document.getElementById('editImagem').value = imgs[0] || '';
@@ -1250,6 +1387,7 @@ async function salvarEdicao() {
   const preco = parseFloat(document.getElementById('editPreco').value);
   const link = document.getElementById('editLink').value.trim();
   const imagens = coletarImagens('imagensExtrasEdit', 'editImagem');
+  const status = document.getElementById('editStatus').value;
 
   if (!titulo || !descricao || isNaN(preco) || !link) {
     alert('Preencha título, descrição, preço e link do anúncio.');
@@ -1271,6 +1409,7 @@ async function salvarEdicao() {
       preco,
       link,
       imagens: imagens.length ? imagens : anuncio.imagens,
+      status: ['publicado', 'revisao', 'expirado'].includes(status) ? status : 'publicado',
       atualizadoEm: serverTimestamp()
     });
     fecharModalEdicao();
@@ -1373,7 +1512,9 @@ document.getElementById('btnTodos').addEventListener('click', () => {
   filtroAtual = 'todos';
   document.getElementById('btnTodos').classList.add('active');
   document.getElementById('btnMeus').classList.remove('active');
+  document.getElementById('btnFavoritos').classList.remove('active');
   document.getElementById('formAnuncio').classList.remove('visible');
+  document.getElementById('subtabsMeus').style.display = 'none';
   renderizar();
 });
 
@@ -1383,10 +1524,39 @@ document.getElementById('btnMeus').addEventListener('click', () => {
     return;
   }
   filtroAtual = 'meus';
+  subtabMeus = 'publicado';
   document.getElementById('btnMeus').classList.add('active');
   document.getElementById('btnTodos').classList.remove('active');
+  document.getElementById('btnFavoritos').classList.remove('active');
   document.getElementById('formAnuncio').classList.remove('visible');
+  document.querySelectorAll('#subtabsMeus button').forEach(b => {
+    b.classList.toggle('active', b.dataset.subtab === 'publicado');
+  });
   renderizar();
+});
+
+document.getElementById('btnFavoritos').addEventListener('click', () => {
+  if (!usuarioLogado) {
+    alert('Faça login para ver "Meus Favoritos".');
+    return;
+  }
+  filtroAtual = 'favoritos';
+  document.getElementById('btnFavoritos').classList.add('active');
+  document.getElementById('btnTodos').classList.remove('active');
+  document.getElementById('btnMeus').classList.remove('active');
+  document.getElementById('formAnuncio').classList.remove('visible');
+  document.getElementById('subtabsMeus').style.display = 'none';
+  renderizar();
+});
+
+// Subtabs de "Meus Anúncios"
+document.querySelectorAll('#subtabsMeus button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    subtabMeus = btn.dataset.subtab;
+    document.querySelectorAll('#subtabsMeus button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderizar();
+  });
 });
 
 document.getElementById('btnNovo').addEventListener('click', () => {
